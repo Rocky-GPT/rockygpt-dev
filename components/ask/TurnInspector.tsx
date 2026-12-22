@@ -44,7 +44,7 @@ export function TurnInspector({
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-          Send a message to see the exact request and response here.
+          Ask a question or pick an answer, and every step behind it shows here.
         </p>
       </div>
     );

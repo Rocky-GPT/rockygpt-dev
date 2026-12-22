@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { inReadingOrder } from '@/lib/answer-list';
 import type { LiveMatch } from '@/lib/live-match';
 import { exportConversation, turnsFromExport } from '@/lib/turn-export';
 import type { RunSave } from './BulkRunner';
@@ -15,7 +16,7 @@ async function put(runId: string, turns: Turn[], brains: LiveMatch | null): Prom
     const response = await fetch(`/api/local/runs?run=${runId}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: exportConversation(turns, new Date(), { run: runId, brains: brains && { headline: brains.headline, test: brains.test, live: brains.live } }),
+      body: exportConversation(inReadingOrder(turns), new Date(), { run: runId, brains: brains && { headline: brains.headline, test: brains.test, live: brains.live } }),
     });
     if (response.ok) return { state: 'saved' };
     const body = (await response.json().catch(() => null)) as { error?: string } | null;

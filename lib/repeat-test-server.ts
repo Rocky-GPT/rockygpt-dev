@@ -25,6 +25,8 @@ function evalsFolder(): string {
 const SET_FOLDER = /-20\d\d-\d\d-\d\d$/;
 const OPEN_RULER = ['steady-ruler', 'open', 'open-half.json'];
 const MAX_DEPTH = 3;
+/** Folders of answers and grading sheets, which repeat a set's questions, and of sealed questions. */
+const NOT_SETS = /^(node_modules|sealed|grading|runs?|results.*|answers)$/;
 
 async function walk(folder: string, depth: number, found: string[]) {
   let entries;
@@ -34,7 +36,7 @@ async function walk(folder: string, depth: number, found: string[]) {
     return;
   }
   for (const entry of entries) {
-    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    if (entry.name.startsWith('.') || NOT_SETS.test(entry.name)) continue;
     const full = path.join(folder, entry.name);
     if (entry.isDirectory()) {
       if (depth < MAX_DEPTH) await walk(full, depth + 1, found);

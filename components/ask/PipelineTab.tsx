@@ -142,6 +142,28 @@ export function PipelineTab({
     if (at >= 0) go(at, steps[at].round?.lookups.find((call) => call.pipe === pipe)?.index ?? null);
   };
 
+  // Beside the steps when there is room, else right under the step it belongs to.
+  const detail = (
+    <aside
+      aria-live="polite"
+      className={`space-y-4 rounded-xl border border-border bg-neutral-900/60 p-4 ${wide ? 'lg:col-span-7' : 'mt-2 border-sky-400/50'}`}
+    >
+      {wide && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+          <div>
+            <div className="font-mono text-xs text-sky-300">Step {index + 1} of {steps.length}</div>
+            <h3 className="text-sm font-semibold text-foreground">{step.title}</h3>
+          </div>
+          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATE_STYLE[step.state].badge}`}>
+            {STATE_STYLE[step.state].label}
+          </span>
+        </div>
+      )}
+      <p className="text-sm leading-relaxed text-foreground">{step.text}</p>
+      <StepDetail step={step} story={story} turn={turn} lookup={lookup} onOpen={onOpen} />
+    </aside>
+  );
+
   return (
     <div className="space-y-4 p-4">
       <WhyCard story={story} />
@@ -175,24 +197,13 @@ export function PipelineTab({
                   openLookup={at === index ? lookup : null}
                   onOpen={(lookupIndex) => go(at, lookupIndex)}
                 />
+                {!wide && at === index && detail}
               </li>
             ))}
           </ol>
         </section>
 
-        <aside aria-live="polite" className={`space-y-4 rounded-xl border border-border bg-neutral-900/60 p-4 ${wide ? 'lg:col-span-7' : ''}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-            <div>
-              <div className="font-mono text-xs text-sky-300">Step {index + 1} of {steps.length}</div>
-              <h3 className="text-sm font-semibold text-foreground">{step.title}</h3>
-            </div>
-            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATE_STYLE[step.state].badge}`}>
-              {STATE_STYLE[step.state].label}
-            </span>
-          </div>
-          <p className="text-sm leading-relaxed text-foreground">{step.text}</p>
-          <StepDetail step={step} story={story} turn={turn} lookup={lookup} onOpen={onOpen} />
-        </aside>
+        {wide && detail}
       </div>
     </div>
   );

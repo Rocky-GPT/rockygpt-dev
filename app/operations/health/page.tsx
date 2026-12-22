@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Health | RockyGPT Dev',
-  description: 'Readiness, release version, vector/embedding status, and health.',
+  description: 'If the test Brain is up, and if it is the same as the live one.',
 };
 
 export default function HealthPage() {
@@ -14,7 +14,7 @@ export default function HealthPage() {
     <>
       <PageHeader
         title="Health"
-        subtitle="Readiness, release version, vector/embedding status, and liveness from the Brain"
+        subtitle="If the test Brain is up, and if it is the same as the live one"
       />
       <main className="min-w-0 px-6 py-6">
         <OperationsBoard />

@@ -26,6 +26,13 @@ test('each way an answer can come out has its own reason', () => {
   });
 });
 
+test('a refusal says in its label what was wrong with the reply', () => {
+  assert.equal(story('refused').why.label, 'Refused: plain text');
+  const { trace, ...rest } = replies.refused;
+  const odd = readStory({ raw: { ...rest, trace: { ...trace, check: { ...trace.check, rejected_reason: 'something_new' } } } });
+  assert.deepEqual([odd.why.label, odd.why.text], ['Refused by the checker', 'The Brain’s reason: something new.']);
+});
+
 test('a right answer says which record it used and what proof was added', () => {
   const { rounds, found, used, usd, aiCalls, why } = story('proof_added');
   assert.deepEqual([found, used, aiCalls], [1, 1, 2]);

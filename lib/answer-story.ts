@@ -269,6 +269,20 @@ const REASONS: Record<string, string> = {
   summary_format: 'It was too long, or it had a web link in it.',
 };
 
+/** A refusal in two or three words, so the list of a bulk run can be filtered by it. */
+const REFUSALS: Record<string, string> = {
+  plain_text: 'Refused: plain text',
+  broken_json: 'Refused: broken format',
+  unknown_format: 'Refused: broken format',
+  unknown_outcome: 'Refused: broken format',
+  campus_question_without_lookup: 'Refused: no lookup',
+  campus_text_without_lookup: 'Refused: no lookup',
+  summary_without_lookup: 'Refused: no lookup',
+  summary_without_records: 'Refused: no record picked',
+  nothing_picked: 'Refused: no record picked',
+  wrong_day: 'Refused: wrong day',
+};
+
 export function explainReason(code: string | undefined): string {
   if (!code) return 'The Brain gave no reason.';
   return REASONS[code] ?? `The Brain’s reason: ${code.replaceAll('_', ' ')}.`;
@@ -326,7 +340,12 @@ function whyOf(story: Omit<Story, 'why' | 'suspects'>, failure: string | undefin
     };
   }
   if (!check.published) {
-    return { code: `refused_${check.rejectedReason ?? 'unknown'}`, label: 'Refused by the checker', tone: 'bad', text: explainReason(check.rejectedReason) };
+    return {
+      code: `refused_${check.rejectedReason ?? 'unknown'}`,
+      label: REFUSALS[check.rejectedReason ?? ''] ?? 'Refused by the checker',
+      tone: 'bad',
+      text: explainReason(check.rejectedReason),
+    };
   }
   if (check.kind === 'general_answer') {
     return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' };

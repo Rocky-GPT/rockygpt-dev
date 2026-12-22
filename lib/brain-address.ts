@@ -1,7 +1,7 @@
 /** Resolve the Brain service address. */
 
 const LOCAL_BRAIN_URL = 'http://127.0.0.1:8000';
-const PRODUCTION_BRAIN_URL = 'https://rockygpt-brain.onrender.com';
+const PRODUCTION_BRAIN_URL = 'https://rockygpt-brain-cv6uawphqa-ue.a.run.app';
 
 export interface ServiceAddress {
   url: string | null;
@@ -21,10 +21,7 @@ export function brainAddress(): ServiceAddress {
   return { url: null, problem: 'BRAIN_URL is not set in this environment.' };
 }
 
-/**
- * The public production Brain. This app reads only its storage summary, the one
- * production route that exists for it: sizes and counts, never content.
- */
+/** The public live Brain. This app reads only its `/readiness`, to tell if the test Brain is the same. */
 export function productionBrainAddress(): ServiceAddress {
   return {
     url: trimmed(process.env.PRODUCTION_BRAIN_URL) || PRODUCTION_BRAIN_URL,

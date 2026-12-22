@@ -10,6 +10,8 @@
  * since the writer words the same facts fresh every time.
  */
 
+import { COST_PER_ANSWER } from './cost.ts';
+
 export type WayId = 'laptop-site' | 'live-site' | 'laptop-brain' | 'production-brain';
 
 export interface Way {
@@ -17,13 +19,13 @@ export interface Way {
   label: string;
   /** Through the student website's /api/chat, or straight to the Brain's /v1/chat. */
   door: 'site' | 'brain';
-  /** Answered by the production Brain on Render, which costs production money. */
+  /** Answered by the live Brain on Google Cloud Run, which costs its money. */
   production: boolean;
 }
 
 export const WAYS: Way[] = [
   { id: 'laptop-brain', label: 'Laptop Brain', door: 'brain', production: false },
-  { id: 'production-brain', label: 'Production Brain', door: 'brain', production: true },
+  { id: 'production-brain', label: 'Live Brain', door: 'brain', production: true },
   { id: 'laptop-site', label: 'Laptop site', door: 'site', production: false },
   { id: 'live-site', label: 'Live site', door: 'site', production: true },
 ];
@@ -45,13 +47,10 @@ export function isWayId(value: unknown): value is WayId {
 }
 
 /**
- * Production's small Render server timed out and missed answers at 8 questions at
- * once (11-02 four-way run), so it gets at most 2 at a time. Both the live site and
- * the production Brain land on that one server.
+ * Students use the live Brain, so this app sends it at most 2 questions at a time. Both the live
+ * site and the live Brain land on that one Cloud Run service.
  */
 export const PRODUCTION_AT_ONCE = 2;
-/** Roughly what one answer costs in model calls, on either Brain. */
-export const COST_PER_ANSWER = 0.004;
 /** About how long one question takes when its ways run together: the slowest way. */
 export const SECONDS_PER_QUESTION = 25;
 export const MAX_QUESTION_LENGTH = 2_000;
@@ -182,7 +181,12 @@ export function readReply(
     status: typeof reply?.status === 'string' ? reply.status : null,
     answer,
     citations: citations(reply?.citations),
-    datasetVersion: typeof reply?.datasetVersion === 'string' ? reply.datasetVersion : null,
+    datasetVersion:
+      typeof reply?.release_version === 'string'
+        ? reply.release_version
+        : typeof reply?.datasetVersion === 'string'
+          ? reply.datasetVersion
+          : null,
     requestId: typeof reply?.requestId === 'string' ? reply.requestId : null,
     error: ok ? null : errorText(status, reply),
     raw: body ?? null,

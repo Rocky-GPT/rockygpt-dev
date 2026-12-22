@@ -11,7 +11,8 @@
  */
 
 import { askWay, wayAddresses } from '@/lib/laptop-vs-production-server';
-import { COST_PER_ANSWER, MAX_QUESTION_LENGTH, PRODUCTION_AT_ONCE, isWayId } from '@/lib/laptop-vs-production';
+import { COST_PER_ANSWER } from '@/lib/cost';
+import { MAX_QUESTION_LENGTH, PRODUCTION_AT_ONCE, isWayId } from '@/lib/laptop-vs-production';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

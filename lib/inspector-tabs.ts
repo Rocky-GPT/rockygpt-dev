@@ -1,15 +1,10 @@
 /**
  * @module lib/inspector-tabs
- * The tabs of a turn's inspector. The Pipeline tab holds how the turn ran: each stage, who did it,
- * what it produced, the lookups and where the time went. Each fact is shown in one place: the Answer tab holds what the
- * Brain returned (its written answer, or the Fact Packet as JSON when it writes none), the Fact
- * Packet tab explains that packet step by step and lists its sources, so Sources is left out for a
- * packet; the request is the first half of the Raw tab.
+ * The tabs of a turn's inspector. Answer is what the student sees, Pipeline is how the Brain got
+ * there, Sources lists the links, and Raw is the request and the response exactly as sent.
  */
 
-export type InspectorTab = 'answer' | 'pipeline' | 'sources' | 'packet' | 'raw';
-
-export const INSPECTOR_TABS: InspectorTab[] = ['answer', 'pipeline', 'sources', 'packet', 'raw'];
+export type InspectorTab = 'answer' | 'pipeline' | 'sources' | 'raw';
 
 export interface InspectorTabInfo {
   id: InspectorTab;
@@ -18,38 +13,21 @@ export interface InspectorTabInfo {
   count?: number;
 }
 
-/** The tabs this turn has, in reading order. */
-export function inspectorTabs(turn: {
-  live: boolean;
-  /** The Brain sent a Fact Packet. */
-  packet: boolean;
-  sources: number;
-}): InspectorTabInfo[] {
-  const tabs: InspectorTabInfo[] = [
+/** The tabs in reading order. A turn still in flight has no count of sources yet. */
+export function inspectorTabs(turn: { live: boolean; sources: number }): InspectorTabInfo[] {
+  return [
     { id: 'answer', label: 'Answer' },
     { id: 'pipeline', label: 'Pipeline' },
+    { id: 'sources', label: 'Sources', ...(turn.live ? {} : { count: turn.sources }) },
+    { id: 'raw', label: 'Raw' },
   ];
-  // The packet lists its own sources.
-  if (!turn.packet) tabs.push({ id: 'sources', label: 'Sources', ...(turn.live ? {} : { count: turn.sources }) });
-  if (turn.packet) tabs.push({ id: 'packet', label: 'Fact Packet' });
-  tabs.push({ id: 'raw', label: 'Raw' });
-  return tabs;
 }
 
-/** The tab to show: the chosen one when this turn has it, otherwise the turn's first tab. */
-export function shownTab(tabs: InspectorTabInfo[], chosen: InspectorTab): InspectorTab {
-  return tabs.some((tab) => tab.id === chosen) ? chosen : tabs[0].id;
-}
-
-/**
- * A tab saved by an earlier page load. Trace became the Fact Packet tab, Request joined Raw, and
- * Lookups and Timing joined Pipeline.
- */
+/** A tab saved by an earlier page load. Older names map to the tab that shows the same thing now. */
 export function restoredTab(saved: unknown): InspectorTab | undefined {
-  if (saved === 'trace') return 'packet';
   if (saved === 'request') return 'raw';
-  if (saved === 'lookups' || saved === 'timing') return 'pipeline';
-  return INSPECTOR_TABS.find((tab) => tab === saved);
+  if (saved === 'trace' || saved === 'packet' || saved === 'lookups' || saved === 'timing') return 'pipeline';
+  return (['answer', 'pipeline', 'sources', 'raw'] as const).find((tab) => tab === saved);
 }
 
 /** The tab one step left (-1) or right (1) of the current one, wrapping round at the ends. */

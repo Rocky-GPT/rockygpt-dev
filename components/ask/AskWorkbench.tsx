@@ -1,40 +1,46 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ClipboardCopy,
   Download,
   FileDown,
+  Maximize2,
+  Minimize2,
+  Table2,
   PanelRightClose,
   PanelRightOpen,
   Trash2,
 } from 'lucide-react';
 import { BulkQuestionModal } from '@/components/BulkQuestionModal';
 import { PageHeader } from '@/components/shell/PageHeader';
-import { buildBody, validate, windowHistory, type ChatMessageInput } from '@/lib/chat-request';
-import { exportConversation } from '@/lib/turn-export';
+import { StatusPill } from '@/components/shell/StatusPill';
+import { inReadingOrder, listFilters, matchesFilter, runsWithChats } from '@/lib/answer-list';
+import { NEW_CHAT_LINE, pause, runName, runPool, type BulkPlan, type BulkQuestion } from '@/lib/bulk-run';
+import { buildChatRequest, validate, type HistoryMessage } from '@/lib/chat-request';
+import { exportConversation, exportTable } from '@/lib/turn-export';
 import { BulkRunner, type BulkProgress } from './BulkRunner';
 import { Composer } from './Composer';
 import { useAskSession } from './AskSession';
-import { neighborTab, shownTab } from '@/lib/inspector-tabs';
+import { neighborTab } from '@/lib/inspector-tabs';
+import type { LiveMatch } from '@/lib/live-match';
 import { turnTabs } from './turnTabs';
 import { TurnInspector } from './TurnInspector';
-import { TurnList } from './TurnList';
-import { conversationHistory, currentOutcome, historyOf, turnOutcome, type Turn } from './types';
+import { ListFilters, TurnList } from './TurnList';
+import { conversationHistory, historyOf, turnOutcome, type Turn } from './types';
 
 interface SendOptions {
   signal?: AbortSignal;
-  priorMessages?: ChatMessageInput[];
-  select?: boolean;
-  bulk?: boolean;
+  /** The question's place in a bulk run, which keeps its own chat. */
+  bulk?: { runId: string; chat: number; history: HistoryMessage[]; item: BulkQuestion };
 }
 
-/**
- * The conversation this app replays as history: every turn the Brain answered,
- * including an "unavailable" one, since its reply is part of what the student would
- * have read. Failed and bulk turns are not. Bulk runs build their own.
- */
+/** A busy Brain (429) is asked the same bulk question again, up to a minute later in all. */
+const BUSY_TRIES = 6;
+const BUSY_WAIT_MS = 10_000;
+
 type ConversationExportStatus = 'idle' | 'copied' | 'downloaded' | 'copy-error';
 
 export function AskWorkbench() {
@@ -51,10 +57,15 @@ export function AskWorkbench() {
     setInspectorTab,
     ready,
     storageWarning,
+    runSaves,
+    openRun,
+    liveMatch,
   } = useAskSession();
   const [busy, setBusy] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [inspectorWide, setInspectorWide] = useState(false);
   const [bulk, setBulk] = useState<BulkProgress | null>(null);
+  const [filter, setFilter] = useState('all');
   const [conversationExportOpen, setConversationExportOpen] = useState(false);
   const [conversationExportStatus, setConversationExportStatus] =
     useState<ConversationExportStatus>('idle');
@@ -62,6 +73,7 @@ export function AskWorkbench() {
   const conversationExportTimerRef = useRef<number | null>(null);
   const turnsRef = useRef(turns);
   const problems = useMemo(() => validate(state), [state]);
+  const ordered = useMemo(() => inReadingOrder(turns), [turns]);
   const pendingReply = turns.some(turn => turn.status === 'pending');
 
   useEffect(() => {
@@ -112,13 +124,8 @@ export function AskWorkbench() {
       const startedAt = Date.now();
       const startedMono = performance.now();
       const elapsedUs = () => Math.round((performance.now() - startedMono) * 1_000);
-      // Typed questions and bulk runs with history share one window, and the Brain
-      // is told how much was left out (09-29).
-      const history = windowHistory(
-        options.priorMessages ?? conversationHistory(turnsRef.current),
-        message
-      );
-      const body = buildBody({ message }, history.messages, history.omittedMessages);
+      const { bulk: place } = options;
+      const body = buildChatRequest(place?.history ?? conversationHistory(turnsRef.current), message);
       const requestText = JSON.stringify(body);
       const localId = crypto.randomUUID();
       const pending: Turn = {
@@ -128,12 +135,18 @@ export function AskWorkbench() {
         requestText,
         status: 'pending',
         startedAt,
-        bulk: options.bulk,
+        ...(place && {
+          bulk: true,
+          runId: place.runId,
+          chat: place.chat,
+          expected: place.item.expected,
+          mustNot: place.item.mustNot,
+        }),
       };
 
       turnsRef.current = [...turnsRef.current, pending];
       setTurns(previous => [...previous, pending]);
-      if (options.select !== false) setSelectedId(localId);
+      if (!place) setSelectedId(localId);
 
       let current = pending;
       let preparedUs = 0;
@@ -163,13 +176,20 @@ export function AskWorkbench() {
       };
 
       try {
-        preparedUs = elapsedUs();
-        const response = await fetch('/api/brain/chat', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: requestText,
-          signal: options.signal,
-        });
+        const ask = () => {
+          preparedUs = elapsedUs();
+          return fetch('/api/brain/chat', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: requestText,
+            signal: options.signal,
+          });
+        };
+        let response = await ask();
+        for (let tries = 1; place && response.status === 429 && tries < BUSY_TRIES; tries += 1) {
+          await pause(BUSY_WAIT_MS, options.signal);
+          response = await ask();
+        }
         headersUs = elapsedUs();
         const serverTime = response.headers.get('x-rockygpt-brain-total-us');
         if (serverTime !== null && /^\d+$/.test(serverTime)) {
@@ -234,7 +254,35 @@ export function AskWorkbench() {
     }
   }, [ready, pendingReply, bulk?.running, busy, problems.length, send, setState, state.message]);
 
-  const conversationJson = () => exportConversation(turns);
+  const startBulk = async (plan: BulkPlan) => {
+    const controller = new AbortController();
+    const runId = runName(new Date(), plan.name);
+    const progress: BulkProgress = {
+      runId,
+      running: true,
+      stopped: false,
+      total: plan.chats.reduce((sum, chat) => sum + chat.length, 0),
+      chats: plan.chats.length,
+      stop: () => controller.abort(),
+    };
+    setFilter('all');
+    setBulk(progress);
+    await runPool(plan.chats, plan.atOnce, controller.signal, async (chat, at) => {
+      const history: HistoryMessage[] = [];
+      for (const item of chat) {
+        if (controller.signal.aborted) return;
+        const turn = await send(item.question, {
+          signal: controller.signal,
+          bulk: { runId, chat: at + 1, history: [...history], item },
+        });
+        history.push(...historyOf(turn));
+        await pause(plan.delayMs, controller.signal);
+      }
+    });
+    setBulk({ ...progress, running: false, stopped: controller.signal.aborted });
+  };
+
+  const conversationJson = () => exportConversation(ordered);
 
   const showConversationExportStatus = (status: ConversationExportStatus) => {
     if (conversationExportTimerRef.current !== null) {
@@ -256,11 +304,11 @@ export function AskWorkbench() {
     }
   };
 
-  const downloadConversation = () => {
-    const url = URL.createObjectURL(new Blob([conversationJson()], { type: 'application/json' }));
+  const download = (body: string, type: 'json' | 'csv') => {
+    const url = URL.createObjectURL(new Blob([body], { type: type === 'json' ? 'application/json' : 'text/csv' }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `rockygpt-dev-conversation-${new Date().toISOString().slice(0, 19)}.json`;
+    anchor.download = `rockygpt-dev-conversation-${new Date().toISOString().slice(0, 19)}.${type}`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -268,13 +316,23 @@ export function AskWorkbench() {
     showConversationExportStatus('downloaded');
   };
 
-  const shown = useMemo(() => turns.map(currentOutcome), [turns]);
-  const selected = shown.find((turn) => turn.localId === selectedId);
-  const position = turns.findIndex((turn) => turn.localId === selectedId);
+  const filters = useMemo(() => listFilters(ordered), [ordered]);
+  const chatRuns = useMemo(() => runsWithChats(turns), [turns]);
+  // The picked answer stays in the list when a new mark takes it out of the filter, until you step on.
+  const shown = useMemo(
+    () => ordered.filter((turn) => turn.localId === selectedId || matchesFilter(turn, filter)),
+    [ordered, filter, selectedId]
+  );
+  const selected = ordered.find((turn) => turn.localId === selectedId);
+  const position = shown.findIndex((turn) => turn.localId === selectedId);
   const stepTurn = (delta: number) => {
     const next = position + delta;
-    if (next >= 0 && next < turns.length) setSelectedId(turns[next].localId);
+    if (next >= 0 && next < shown.length) setSelectedId(shown[next].localId);
   };
+  // A filter whose last answer is gone would leave an empty list behind it.
+  useEffect(() => {
+    if (!filters.some((item) => item.id === filter)) setFilter('all');
+  }, [filters, filter]);
 
   // Up and Down step through the questions like the inspector's arrows, except while
   // typing or picking in a field or menu (Dan, 09-29).
@@ -282,17 +340,34 @@ export function AskWorkbench() {
     const step = (event: KeyboardEvent) => {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.shiftKey || bulkOpen || typesHere(event.target) || turns.length === 0) return;
+      if (event.shiftKey || bulkOpen || typesHere(event.target) || shown.length === 0) return;
       const down = event.key === 'ArrowDown';
-      const current = turns.findIndex((turn) => turn.localId === selectedId);
-      const next = current < 0 ? (down ? 0 : turns.length - 1) : current + (down ? 1 : -1);
-      if (next < 0 || next >= turns.length) return;
+      const current = shown.findIndex((turn) => turn.localId === selectedId);
+      const next = current < 0 ? (down ? 0 : shown.length - 1) : current + (down ? 1 : -1);
+      if (next < 0 || next >= shown.length) return;
       event.preventDefault();
-      setSelectedId(turns[next].localId);
+      setSelectedId(shown[next].localId);
     };
     document.addEventListener('keydown', step);
     return () => document.removeEventListener('keydown', step);
-  }, [turns, selectedId, bulkOpen, setSelectedId]);
+  }, [shown, selectedId, bulkOpen, setSelectedId]);
+
+  // R and W mark the picked answer right or wrong; the same key again takes the mark off.
+  useEffect(() => {
+    const mark = (event: KeyboardEvent) => {
+      const picked = { r: 'right', w: 'wrong' }[event.key.toLowerCase()] as Turn['mark'];
+      if (!picked || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (bulkOpen || typesHere(event.target) || !selected || selected.status === 'pending') return;
+      event.preventDefault();
+      setTurns((previous) =>
+        previous.map((turn) =>
+          turn.localId === selected.localId ? { ...turn, mark: turn.mark === picked ? undefined : picked } : turn
+        )
+      );
+    };
+    document.addEventListener('keydown', mark);
+    return () => document.removeEventListener('keydown', mark);
+  }, [selected, bulkOpen, setTurns]);
 
   // Left and Right switch the inspector's tabs, except while typing in a box that has text (the arrows
   // move its caret) or picking in a menu. An empty question box does not count: there is nothing to move.
@@ -304,7 +379,7 @@ export function AskWorkbench() {
       if (typesHere(event.target) && !emptyTextBox(event.target)) return;
       event.preventDefault();
       const tabs = turnTabs(selected);
-      setInspectorTab(neighborTab(tabs, shownTab(tabs, inspectorTab), event.key === 'ArrowRight' ? 1 : -1));
+      setInspectorTab(neighborTab(tabs, inspectorTab, event.key === 'ArrowRight' ? 1 : -1));
     };
     document.addEventListener('keydown', switchTab);
     return () => document.removeEventListener('keydown', switchTab);
@@ -314,6 +389,7 @@ export function AskWorkbench() {
   // A reply that arrives after this is ignored, so it stays cleared.
   const clearTurns = () => {
     turnsRef.current = [];
+    setBulk((current) => (current?.running ? current : null));
     setTurns([]);
     setSelectedId(undefined);
   };
@@ -325,6 +401,7 @@ export function AskWorkbench() {
         subtitle={`${turns.length} turn${turns.length === 1 ? '' : 's'} · POST /v1/chat`}
         actions={
           <>
+            <LiveMatchPill match={liveMatch} />
             <HeaderButton onClick={clearTurns} title="Clear turns">
               <Trash2 className="h-4 w-4" />
             </HeaderButton>
@@ -332,7 +409,7 @@ export function AskWorkbench() {
               <div ref={conversationExportRef} className="relative">
                 <HeaderButton
                   onClick={() => setConversationExportOpen((open) => !open)}
-                  title="Export all conversation as JSON"
+                  title="Export every answer"
                   expanded={conversationExportOpen}
                 >
                   {conversationExportStatus === 'copied' ||
@@ -359,7 +436,12 @@ export function AskWorkbench() {
                           ? 'Downloaded JSON'
                           : 'Download JSON'
                       }
-                      onClick={downloadConversation}
+                      onClick={() => download(conversationJson(), 'json')}
+                    />
+                    <ConversationExportItem
+                      icon={Table2}
+                      label="Download table (CSV)"
+                      onClick={() => download(exportTable(ordered), 'csv')}
                     />
                     {conversationExportStatus === 'copy-error' && (
                       <p role="status" className="px-2.5 pb-1 pt-2 text-xs leading-4 text-red-300">
@@ -370,8 +452,25 @@ export function AskWorkbench() {
                 )}
               </div>
             )}
+            {inspectorOpen && (
+              <HeaderButton
+                onClick={() => setInspectorWide((wide) => !wide)}
+                title={inspectorWide ? 'Restore split view' : 'Expand inspector'}
+              >
+                {inspectorWide ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
+              </HeaderButton>
+            )}
             <HeaderButton
-              onClick={() => setInspectorOpen((open) => !open)}
+              onClick={() =>
+                setInspectorOpen((open) => {
+                  if (open) setInspectorWide(false);
+                  return !open;
+                })
+              }
               title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
             >
               {inspectorOpen ? (
@@ -386,9 +485,30 @@ export function AskWorkbench() {
 
       {storageWarning && <p role="status" className="px-5 py-2 text-xs text-amber-300">{storageWarning}</p>}
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col border-border lg:min-h-0 lg:border-r">
-          {bulk && <BulkRunner progress={bulk} />}
-          <TurnList turns={shown} selectedId={selectedId} onSelect={setSelectedId} />
+        <div
+          className={
+            inspectorOpen && inspectorWide
+              ? 'hidden'
+              : 'flex min-w-0 flex-1 flex-col border-border lg:min-h-0 lg:border-r'
+          }
+        >
+          {bulk && (
+            <BulkRunner
+              progress={bulk}
+              turns={ordered.filter((turn) => turn.runId === bulk.runId)}
+              save={runSaves[bulk.runId]}
+            />
+          )}
+          {turns.length > 1 && <ListFilters filters={filters} active={filter} onPick={setFilter} />}
+          <TurnList
+            turns={shown}
+            hiddenCount={turns.length - shown.length}
+            chatRuns={chatRuns}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onPickSample={(question) => void send(question)}
+            busy={!ready || busy || pendingReply || bulk?.running === true}
+          />
           <Composer
             state={state}
             onChange={(patch) => setState((current) => ({ ...current, ...patch }))}
@@ -402,11 +522,18 @@ export function AskWorkbench() {
         </div>
 
         {inspectorOpen && (
-          <div className="flex w-full shrink-0 flex-col border-t border-border lg:min-h-0 lg:w-[46rem] lg:max-w-[50%] lg:border-t-0">
+          <div
+            className={
+              inspectorWide
+                ? 'flex min-w-0 flex-1 flex-col lg:min-h-0'
+                : 'flex w-full shrink-0 flex-col border-t border-border lg:min-h-0 lg:w-[46rem] lg:max-w-[50%] lg:border-t-0'
+            }
+          >
             <TurnInspector
               turn={selected}
               onPrev={position > 0 ? () => stepTurn(-1) : undefined}
-              onNext={position >= 0 && position < turns.length - 1 ? () => stepTurn(1) : undefined}
+              onNext={position >= 0 && position < shown.length - 1 ? () => stepTurn(1) : undefined}
+              wide={inspectorWide}
             />
           </div>
         )}
@@ -415,13 +542,27 @@ export function AskWorkbench() {
       <BulkQuestionModal
         isOpen={bulkOpen}
         onClose={() => setBulkOpen(false)}
-        sessionQuestions={turns.map((turn) => turn.question)}
-        onStartSequence={(questions, delayMs, preserveHistory) => {
-          void runBulk(questions, delayMs, preserveHistory, send, setBulk);
+        sessionQuestions={sessionText(ordered)}
+        onStart={(plan) => void startBulk(plan)}
+        onOpenRun={async (runId) => {
+          const opened = await openRun(runId);
+          if (opened) setFilter('all');
+          return opened;
         }}
       />
     </>
   );
+}
+
+/** This session's questions for the bulk runner's box: one on each line, with a line between chats. */
+function sessionText(turns: Turn[]): string {
+  return turns
+    .map((turn, index) => {
+      const before = turns[index - 1];
+      const newChat = before && (before.runId !== turn.runId || before.chat !== turn.chat);
+      return `${newChat ? `${NEW_CHAT_LINE}\n` : ''}${turn.question.replace(/\s*\n\s*/g, ' ')}`;
+    })
+    .join('\n');
 }
 
 /** Whether a key pressed here belongs to a field or menu rather than the page. */
@@ -460,75 +601,15 @@ function describeFailure(status: number, body?: Record<string, unknown>): string
   return `HTTP ${status} — ${message}`;
 }
 
-async function runBulk(
-  questions: string[],
-  delayMs: number,
-  preserveHistory: boolean,
-  send: (message: string, options?: SendOptions) => Promise<Turn>,
-  setBulk: (progress: BulkProgress | null) => void
-) {
-  const controller = new AbortController();
-  const stop = () => controller.abort();
-  let asked = 0;
-  let failed = 0;
-  let declined = 0;
-  let partial = 0;
-  let notBuilt = 0;
-  // Every exchange so far; `send` windows it like a typed question's history.
-  const history: ChatMessageInput[] = [];
-
-  setBulk({
-    running: true,
-    asked,
-    failed,
-    declined,
-    partial,
-    notBuilt,
-    total: questions.length,
-    stop,
-  });
-
-  for (const question of questions) {
-    if (controller.signal.aborted) break;
-    const turn = await send(question, {
-      signal: controller.signal,
-      priorMessages: preserveHistory ? history : [],
-      select: false,
-      bulk: true,
-    });
-    asked += 1;
-    if (turn.status === 'failed') failed += 1;
-    else if (turn.status === 'declined') declined += 1;
-    else if (turn.status === 'not_built') notBuilt += 1;
-    else if (turn.raw?.status === 'partial') partial += 1;
-    if (preserveHistory) history.push(...historyOf(turn));
-    setBulk({
-      running: true,
-      asked,
-      failed,
-      declined,
-      partial,
-      notBuilt,
-      total: questions.length,
-      stop,
-    });
-
-    if (delayMs > 0 && !controller.signal.aborted) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-  }
-
-  setBulk({
-    running: false,
-    asked,
-    failed,
-    declined,
-    partial,
-    notBuilt,
-    total: questions.length,
-    stop,
-    stopped: controller.signal.aborted,
-  });
+/** A test only says something about the live site when both Brains are the same. */
+function LiveMatchPill({ match }: { match: LiveMatch | null }) {
+  if (!match) return null;
+  const tone = { same: 'ok', different: 'warn', unknown: 'idle' } as const;
+  return (
+    <Link href="/operations/health" title={match.lines.map((line) => `${line.label}: ${line.text}`).join('\n')} className="hidden sm:block">
+      <StatusPill tone={tone[match.state]}>{match.headline}</StatusPill>
+    </Link>
+  );
 }
 
 function HeaderButton({

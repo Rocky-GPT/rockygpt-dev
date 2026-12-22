@@ -5,8 +5,10 @@ import { ChevronDown, ChevronRight, Download, Loader2, Play, RotateCcw, Send, Sq
 import { BrainMarkdown } from '@/components/BrainMarkdown';
 import { useNow } from '@/components/ask/useNow';
 import { StatusPill, type PillTone } from '@/components/shell/StatusPill';
+import { WhyChip } from '@/components/ask/WhyChip';
+import { readStory } from '@/lib/answer-story';
+import { COST_PER_ANSWER } from '@/lib/cost';
 import {
-  COST_PER_ANSWER,
   PRODUCTION_AT_ONCE,
   VERDICT_LABELS,
   waysFor,
@@ -128,6 +130,7 @@ function WayColumn({ way, address, cell }: { way: WayId; address?: string; cell:
       )}
       {result && (
         <div className="mt-auto space-y-2 border-t border-white/10 pt-3 text-xs">
+          <WhyLine result={result} />
           <p className="text-muted-foreground">
             Data <span className="font-mono text-foreground">{result.datasetVersion ?? 'unknown'}</span>
           </p>
@@ -154,6 +157,19 @@ function WayColumn({ way, address, cell }: { way: WayId; address?: string; cell:
         </div>
       )}
     </section>
+  );
+}
+
+/** Why the answer came out as it did. Only the laptop Brain says so. */
+function WhyLine({ result }: { result: WayResult }) {
+  if (result.way !== 'laptop-brain' || !result.raw || typeof result.raw !== 'object') return null;
+  const { why, suspects } = readStory({ raw: result.raw as Record<string, unknown>, failure: result.error ?? undefined });
+  return (
+    <div className="space-y-1">
+      <WhyChip why={why} />
+      <p className="leading-relaxed text-muted-foreground">{why.text}</p>
+      {suspects.length > 0 && <p className="leading-relaxed text-amber-200/90">{suspects[0]}</p>}
+    </div>
   );
 }
 
@@ -293,8 +309,8 @@ export function LaptopVsProduction() {
         <div>
           <h2 className="font-semibold text-foreground">Ask one question</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            The same question goes to the laptop Brain and the production Brain. Each answer costs about{' '}
-            {formatDollars(COST_PER_ANSWER)}. The wording is not judged: the writer words it fresh every time.
+            The same question goes to the laptop Brain and the live Brain, each time as a new chat. Each answer costs
+            about {formatDollars(COST_PER_ANSWER)}. The wording is not judged: the AI words it fresh every time.
           </p>
         </div>
 

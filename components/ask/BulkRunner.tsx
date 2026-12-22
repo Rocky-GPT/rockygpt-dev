@@ -1,63 +1,41 @@
 'use client';
 
-import { Square } from 'lucide-react';
+import { Loader2, Square } from 'lucide-react';
+import { spentOn } from '@/lib/answer-list';
+import type { Turn } from './types';
 
 export interface BulkProgress {
+  runId: string;
   running: boolean;
-  asked: number;
-  /** The system broke. */
-  failed: number;
-  /**
-   * The Brain answered "unavailable": a guard refused or a fact could not be
-   * verified. Counted apart, because it is not the same news. Counted from the
-   * Brain's status, not HTTP 200 (09-29).
-   */
-  declined: number;
-  /** Answered in part: the Brain's `partial` status. */
-  partial: number;
-  /** The new Brain's step for the route isn't built yet: not a failure (09-29). */
-  notBuilt: number;
+  stopped: boolean;
+  /** Questions and chats in the whole run. */
   total: number;
+  chats: number;
   stop: () => void;
-  stopped?: boolean;
 }
 
-export function BulkRunner({ progress }: { progress: BulkProgress }) {
-  const { running, asked, failed, declined, partial, notBuilt, total, stop, stopped } = progress;
+/** What became of the run's file on this computer. */
+export type RunSave = { state: 'saving' | 'saved' } | { state: 'failed'; problem: string } | undefined;
+
+export function BulkRunner({ progress, turns, save }: { progress: BulkProgress; turns: Turn[]; save: RunSave }) {
+  const { running, stopped, total, chats, stop, runId } = progress;
+  const asked = turns.filter((turn) => turn.status !== 'pending').length;
   const percent = total === 0 ? 0 : Math.round((asked / total) * 100);
+  const { usd } = spentOn(turns);
 
   return (
     <div className="shrink-0 border-b border-border bg-muted/30 px-4 py-2.5">
       <div className="flex items-center gap-3">
-        <span className="text-xs font-medium text-foreground">
+        <span className="shrink-0 text-xs font-medium text-foreground">
           {running ? 'Running' : stopped ? 'Stopped' : 'Finished'} {asked} of {total}
         </span>
-        {partial > 0 && (
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs text-sky-300">
-            {partial} partial
-          </span>
-        )}
-        {declined > 0 && (
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs text-amber-300">
-            {declined} declined
-          </span>
-        )}
-        {notBuilt > 0 && (
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs text-muted-foreground">
-            {notBuilt} not built yet
-          </span>
-        )}
-        {failed > 0 && (
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-xs text-red-300">
-            {failed} failed
-          </span>
-        )}
         <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
           <div
             className="h-full rounded-full bg-sky-400 transition-[width] duration-200"
             style={{ width: `${percent}%` }}
           />
         </div>
+        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">${usd.toFixed(3)}</span>
         {running && (
           <button
             type="button"
@@ -69,6 +47,14 @@ export function BulkRunner({ progress }: { progress: BulkProgress }) {
           </button>
         )}
       </div>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">
+        {chats === total
+          ? 'Every question on its own, with no memory. '
+          : `${chats === 1 ? 'One chat' : `${chats} chats`}. Every question remembers its chat, as on the student site. `}
+        {save?.state === 'saving' && <Loader2 aria-label="Saving" className="inline h-3 w-3 animate-spin" />}
+        {save?.state === 'saved' && <>Saved as <span className="font-mono">.data/runs/{runId}.json</span></>}
+        {save?.state === 'failed' && <span className="text-red-300">Not saved: {save.problem} Export it before you leave.</span>}
+      </p>
     </div>
   );
 }

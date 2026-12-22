@@ -38,7 +38,7 @@ export function useBudget(active: boolean, running: boolean): BudgetState {
         const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
         setProblem(
           response.status === 404
-            ? 'This Brain does not report its budget yet. Pull the latest Brain and restart it.'
+            ? 'This Brain does not show its budget. It does that only in test mode with a SERVICE_TOKEN set.'
             : typeof message === 'string'
               ? message
               : `The Brain answered HTTP ${response.status}.`
@@ -68,9 +68,9 @@ export function leftTone(budget: Budget, fit: BudgetFit): string {
 
 const FIT_WARNINGS: Record<Exclude<BudgetFit, 'fits'>, (left: string, run: string) => string> = {
   over: (left, run) =>
-    `This run needs about ${run} but only ${left} is left, so it would stop partway with "budget used up". Ask fewer times, raise this month's extra (your Neon SQL), or pick the Production Brain.`,
+    `This run needs about ${run} but only ${left} is left, so it would stop partway with "budget used up". Ask fewer times, or restart the laptop Brain, which starts its count again.`,
   empty: () =>
-    'Nothing is left this month, so every answer would come back "budget used up". Raise this month\'s extra (your Neon SQL) or pick the Production Brain.',
+    'Nothing is left, so every answer would come back "budget used up". Restart the laptop Brain to start its count again.',
   paused: () =>
     'The laptop Brain\'s account is paused (a call cost more than it held), so it admits nothing until it is unpaused.',
 };

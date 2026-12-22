@@ -8,8 +8,8 @@ import { StatusPill, type PillTone } from '@/components/shell/StatusPill';
 import { BudgetLine, leftTone, useBudget } from '@/components/dev/BudgetLine';
 import { budgetFit } from '@/lib/budget';
 import { failedReply, formatDollars, type WayResult } from '@/lib/laptop-vs-production';
+import { COST_PER_ANSWER } from '@/lib/cost';
 import {
-  COST_PER_ANSWER,
   REPEAT_BRAINS,
   TIMES_CHOICES,
   askUntilReached,
@@ -446,8 +446,9 @@ export function RepeatTest() {
             disabled={running}
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            The laptop Brain runs 8 asks at the same time (its limit). Production runs 2 at a time, so it is much slower,
-            and it costs production money.
+            The laptop Brain gets 8 questions at the same time. The live Brain gets 2, because students use it, and it
+            costs the live site&rsquo;s money. Every try is a new chat, so this page does not test memory. For that, use
+            Bulk questions on Ask &amp; Inspect.
           </p>
           <p className={label}>What counts as the same answer</p>
           <p className="text-sm text-neutral-300">

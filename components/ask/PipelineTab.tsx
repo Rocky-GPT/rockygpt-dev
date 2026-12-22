@@ -362,7 +362,7 @@ function StepDetail({
       </div>
     );
   }
-  if (step.kind === 'reply') return <ReplyDetail story={story} round={step.round} />;
+  if (step.kind === 'reply') return <ReplyDetail story={story} round={step.round} which={step.reply} />;
   if (step.kind === 'check') return story.check ? <CheckDetail check={story.check} /> : null;
   return (
     <button
@@ -511,8 +511,12 @@ function RecordCard({ item }: { item: StoryRecord }) {
   );
 }
 
-function ReplyDetail({ story, round }: { story: Story; round?: Round }) {
-  const parsed = parseJson(story.reply);
+function ReplyDetail({ story, round, which }: { story: Story; round?: Round; which?: 'first' | 'second' }) {
+  const { secondTry } = story;
+  const reply = secondTry && which ? secondTry.replies[which === 'first' ? 0 : 1] ?? '' : story.reply;
+  // The checker's log is only about the reply that the Brain chose.
+  const check = !secondTry || which === secondTry.chosen ? story.check : undefined;
+  const parsed = parseJson(reply);
   return (
     <div className="space-y-3">
       {round && (
@@ -522,13 +526,14 @@ function ReplyDetail({ story, round }: { story: Story; round?: Round }) {
           {round.replyTokens !== undefined && <Fact>{round.replyTokens.toLocaleString()} tokens written</Fact>}
         </div>
       )}
-      {story.check?.summary && <Quote label="Its sentence">{story.check.summary}</Quote>}
-      {story.check?.advice && <Quote label="Its general advice">{story.check.advice}</Quote>}
+      {check?.summary && <Quote label="Its sentence">{check.summary}</Quote>}
+      {check?.advice && <Quote label="Its general advice">{check.advice}</Quote>}
       {parsed !== undefined ? (
         <JsonViewer data={parsed} title="The reply, exactly as the AI wrote it" initialExpanded className="rounded-md border border-border/80" />
-      ) : story.reply ? (
-        <Quote label="The reply, exactly as the AI wrote it">{story.reply}</Quote>
+      ) : reply ? (
+        <Quote label="The reply, exactly as the AI wrote it">{reply}</Quote>
       ) : null}
+      {which === 'first' && secondTry?.told && <Quote label="What the Brain then told the AI">{secondTry.told}</Quote>}
     </div>
   );
 }

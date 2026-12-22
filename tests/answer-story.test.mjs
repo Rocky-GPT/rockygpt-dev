@@ -20,6 +20,8 @@ test('each way an answer can come out has its own reason', () => {
     refused: 'refused_plain_text',
     danger_ai: 'danger_ai',
     danger_code: 'danger_code',
+    danger_earlier: 'danger_earlier',
+    link_field: 'refused_nothing_printable',
     danger_first: 'checked',
     closed_day: 'checked',
     asks_back: 'asks_back',
@@ -50,15 +52,25 @@ test('a hard answer keeps every round, and names each thing that may have gone w
   assert.deepEqual(rounds[0].lookups.map((lookup) => lookup.pipe), ['documents', 'facts', 'documents']);
   assert.equal(rounds[1].lookups[1].status, 'error');
   assert.equal(suspects.length, 4);
-  assert.match(suspects[0], /medical leave of absence” found nothing/);
-  assert.match(suspects[2], /Unsupported schedule domain/);
-  assert.match(suspects[3], /march 3/);
+  assert.match(suspects[0], /Unsupported schedule domain/);
+  assert.match(suspects[1], /march 3/);
+  assert.match(suspects[2], /medical leave of absence” found nothing/);
 });
 
 test('hours for one day look different from the hours of a usual week, also under an empty menu', () => {
   const [menu, hours] = story('closed_day').rounds[0].lookups;
   assert.equal(menu.records[0].kind, 'dining hours for that day');
   assert.equal(hours.records[0].kind, 'dining hours in a usual week');
+});
+
+test('a small thing that often does no harm is told, but does not ask for a look', () => {
+  assert.equal(story('hard').serious, true);
+  assert.equal(story('checked').serious, false);
+  const cut = structuredClone(replies.checked);
+  cut.trace.tools[0].truncated = true;
+  const { serious, suspects } = readStory({ raw: cut });
+  assert.deepEqual([serious, suspects.length], [false, 1]);
+  assert.match(story('link_field').suspects[0], /holds a link/);
 });
 
 test('the first step to open is the one that failed', () => {
@@ -74,6 +86,7 @@ test('danger: by the phrase list no AI was called, and a joke with a question is
   assert.deepEqual(steps('danger_code').map((step) => step.id), ['question', 'answer']);
   assert.equal(steps('danger_ai').find((step) => step.id === 'check').title, 'Danger found by the AI');
   assert.match(story('danger_first').suspects[0], /false alarm/);
+  assert.equal(steps('danger_earlier')[0].subtitle, 'Danger words in an earlier message');
 });
 
 test('nothing is made up for a Brain that sends less', () => {

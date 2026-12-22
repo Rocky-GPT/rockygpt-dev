@@ -61,8 +61,8 @@ export interface ListFilter {
 /** Whether something in the answer deserves a look before anybody calls it right. */
 function worthALook(turn: Turn): boolean {
   if (turn.status === 'pending' || turn.mark) return false;
-  const { why, suspects } = storyOf(turn);
-  return why.tone === 'bad' || why.tone === 'caution' || suspects.length > 0;
+  const { why, serious } = storyOf(turn);
+  return why.tone === 'bad' || why.tone === 'caution' || serious;
 }
 
 export function matchesFilter(turn: Turn, filter: string): boolean {

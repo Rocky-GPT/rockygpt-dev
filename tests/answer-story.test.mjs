@@ -30,6 +30,9 @@ test('each way an answer can come out has its own reason', () => {
     danger_first: 'checked',
     closed_day: 'checked',
     asks_back: 'asks_back',
+    second_try: 'checked',
+    second_try_same: 'sentence_dropped',
+    second_try_lookup: 'checked',
   });
 });
 
@@ -73,6 +76,43 @@ test('a general answer says when the code took out its web links', () => {
   assert.match(readStory({ raw: linked }).why.text, /took out 2 web links/);
   linked.answer += ' See https://eggs.example/how';
   assert.match(readStory({ raw: linked }).why.text, /took out 1 web link,/);
+});
+
+// Made with the Brain of 2026-12-22 22:19 UTC (28eef1f), before it was live.
+test('both replies are steps of their own when the AI got a second try', () => {
+  const lines = (list) => list.map((step) => `${step.title}: ${step.subtitle}`);
+  assert.deepEqual(lines(steps('second_try')), [
+    'Question and danger check: No danger words found',
+    'Lookups, round 1: 1 lookup · 1 record found',
+    'The AI’s first reply: Not used',
+    'The AI’s second reply: Picked 1 record and wrote a sentence',
+    'Checker: Let it through',
+    'What the student sees: answered',
+  ]);
+  const { secondTry, why, suspects, serious, aiCalls } = story('second_try');
+  assert.match(secondTry.told, /no selected item says 4:45 PM/);
+  assert.match(secondTry.replies[0], /4:45 PM/);
+  assert.equal(aiCalls, 3);
+  assert.match(why.text, /This is about the AI’s second try\.$/);
+  assert.deepEqual([suspects, serious], [['The checker did not show all of the AI’s first reply, so the AI got a second try.'], false]);
+  assert.equal(story('checked').secondTry, undefined);
+});
+
+test('lookups of the second try stand after the first reply', () => {
+  const list = steps('second_try_lookup');
+  assert.deepEqual(list.map((step) => step.id), ['question', 'first-reply', 'round-1', 'reply', 'check', 'answer']);
+  assert.match(list[2].text, /told the AI what was wrong/);
+});
+
+test('the first reply stays when the second one is no better or never came', () => {
+  assert.deepEqual(steps('second_try_same').slice(2, 4).map((step) => step.subtitle), ['Used in the end', 'Not used']);
+  assert.match(story('second_try_same').why.text, /did not show more, so this is about the first one\.$/);
+  const late = structuredClone(replies.second_try_same);
+  late.trace.repair.replies.pop();
+  late.trace.repair.error = 'turn_timeout';
+  const raw = readStory({ raw: late });
+  assert.match(raw.why.text, /never came \(turn timeout\), so this is about the first one\.$/);
+  assert.deepEqual(storySteps(raw)[3].state, 'failed');
 });
 
 test('a hard answer keeps every round, and names each thing that may have gone wrong', () => {

@@ -76,6 +76,21 @@ export interface Pick {
   anchor?: string;
 }
 
+/** The checker did not show all of the AI's first reply, so the Brain told the AI why and asked once more. */
+export interface SecondTry {
+  told: string;
+  /** Both replies, or only the first when the second never came. */
+  replies: string[];
+  /** The Brain uses the second reply only when it shows more than the first one. */
+  chosen: 'first' | 'second';
+  /** Why the second reply never came. */
+  error?: string;
+  /** The AI step that wrote the first reply. */
+  first?: Round;
+  /** How many rounds of lookups came before the first reply. */
+  roundsBefore: number;
+}
+
 export interface Check {
   published: boolean;
   kind: string;
@@ -121,6 +136,8 @@ export interface Story {
   writing?: Round;
   /** The AI's own reply, before the checker. */
   reply: string;
+  secondTry?: SecondTry;
+  /** About the reply that the Brain chose. */
   check?: Check;
   error?: string;
   /** Searches that lost their search by meaning and used keywords only. */
@@ -493,6 +510,7 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
   for (const pick of story.check?.picks ?? []) {
     if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
   }
+  if (story.secondTry) minor.push(SECOND_TRY);
   if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
   if (story.keywordOnly.length) {
     serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
@@ -530,13 +548,15 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   const status = text(body?.status);
   const timings = record(trace?.timings);
 
+  // The Brain also counts the AI steps that open no lookup, so after a second try its numbers have a gap.
+  const called = [...new Set(records(trace?.tools).map((raw) => number(raw.round) ?? 0))].filter(Boolean).sort((a, b) => a - b);
   const lookups: Lookup[] = records(trace?.tools).map((raw, index) => {
     const tool = text(raw.tool) || 'tool';
     const args = argsOf(raw.args);
     const reported = text(raw.status);
     return {
       index,
-      round: number(raw.round) ?? 0,
+      round: called.indexOf(number(raw.round) ?? 0) + 1,
       tool,
       pipe: pipeOf(tool),
       label: callLabel(tool, args),
@@ -554,7 +574,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   markProofs(lookups.flatMap((lookup) => lookup.records), check);
 
   const steps = records(timings?.steps).map((step): Round => {
-    const round = number(step.round) ?? 0;
+    const round = called.indexOf(number(step.round) ?? 0) + 1;
     const tokens = record(step.tokens);
     return {
       round,
@@ -562,7 +582,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
       toolsMs: number(step.tools_ms),
       promptTokens: number(tokens?.prompt_tokens),
       replyTokens: number(tokens?.completion_tokens),
-      lookups: lookups.filter((lookup) => lookup.round === round),
+      lookups: round ? lookups.filter((lookup) => lookup.round === round) : [],
     };
   });
   // An older Brain sends its calls without rounds: one group, and the page says so.
@@ -577,6 +597,16 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     lookups.flatMap((lookup) => lookup.records.filter((item) => item.use === 'shown' || item.use === 'proof').map((item) => item.ref))
   );
   const reply = text(trace?.selection);
+  const repair = record(trace?.repair);
+  const tries = strings(repair?.replies);
+  const secondTry: SecondTry | undefined = repair && {
+    told: text(repair.told),
+    replies: tries,
+    chosen: tries.length > 1 && reply !== tries[0] ? 'second' : 'first',
+    error: text(repair.error) || undefined,
+    first: steps.find((step) => step.lookups.length === 0),
+    roundsBefore: Math.max(0, steps.findIndex((step) => step.lookups.length === 0)),
+  };
   const answer = text(body?.answer);
   const story: Omit<Story, 'why' | 'suspects' | 'serious'> = {
     detail: !trace ? 'none' : path.startsWith('safety') || path === 'store_unavailable' || timings ? 'full' : 'calls',
@@ -587,6 +617,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     rounds,
     writing: last && last.lookups.length === 0 ? last : undefined,
     reply,
+    secondTry,
     check,
     error: text(trace?.error) || (path === 'store_unavailable' ? 'store_unavailable' : undefined),
     keywordOnly: strings(trace?.embed_failures),
@@ -598,7 +629,18 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     linksRemoved: check?.kind === 'general_answer' ? (reply.match(WEB_LINK) ?? []).filter((link) => !answer.includes(link)).length : 0,
   };
   const { serious, minor } = suspectsOf(story);
-  return { ...story, why: whyOf(story, input.failure), suspects: [...serious, ...minor], serious: serious.length > 0 };
+  const why = whyOf(story, input.failure);
+  if (secondTry) why.text += ` ${secondTryText(secondTry)}`;
+  return { ...story, why, suspects: [...serious, ...minor], serious: serious.length > 0 };
+}
+
+const SECOND_TRY = 'The checker did not show all of the AI’s first reply, so the AI got a second try.';
+
+function secondTryText({ chosen, replies, error }: SecondTry): string {
+  if (chosen === 'second') return 'This is about the AI’s second try.';
+  return replies.length > 1
+    ? 'The AI’s second try did not show more, so this is about the first one.'
+    : `The AI’s second try never came${error ? ` (${error.replaceAll('_', ' ')})` : ''}, so this is about the first one.`;
 }
 
 export type StepState = 'done' | 'skipped' | 'warning' | 'failed';
@@ -612,6 +654,8 @@ export interface StoryStep {
   state: StepState;
   text: string;
   round?: Round;
+  /** For a reply: which one, when the AI wrote two. */
+  reply?: 'first' | 'second';
 }
 
 const EARLIER_DANGER =
@@ -649,7 +693,11 @@ export function storySteps(story: Story): StoryStep[] {
     return steps;
   }
 
-  for (const round of rounds) {
+  // Lookups of the second try come after the first reply. The Brain's own steps are in that order.
+  const { secondTry } = story;
+  const before = secondTry ? secondTry.roundsBefore : rounds.length;
+  for (const [at, round] of rounds.entries()) {
+    if (secondTry && at === before) steps.push(firstReplyStep(secondTry));
     const records = round.lookups.reduce((sum, lookup) => sum + lookup.records.length, 0);
     const broken = round.lookups.filter((lookup) => lookup.status === 'error' || lookup.status === 'unfinished');
     const known = round.lookups.every((lookup) => lookup.status !== 'unknown');
@@ -660,7 +708,9 @@ export function storySteps(story: Story): StoryStep[] {
       subtitle: `${plural(round.lookups.length, 'lookup')}${known ? ` · ${plural(records, 'record')} found` : ' · results not sent'}`,
       state: broken.length ? 'failed' : known && records === 0 ? 'warning' : 'done',
       text: known
-        ? round.round === 1
+        ? secondTry && at === before
+          ? 'The Brain told the AI what was wrong with its first reply, and the AI chose to look up more.'
+          : round.round === 1
           ? 'The AI read the question and chose these lookups. They ran at the same time.'
           : 'After reading what came back, the AI chose to look up more.'
         : 'This Brain is an older version. It sends which tools it called, but not the rounds or what came back.',
@@ -677,13 +727,28 @@ export function storySteps(story: Story): StoryStep[] {
       text: 'The AI answered without looking anything up in the campus data.',
     });
   }
+  if (secondTry && rounds.length <= before) steps.push(firstReplyStep(secondTry));
 
-  if (story.detail === 'full') {
+  if (story.detail === 'full' && secondTry?.chosen === 'first') {
+    const came = secondTry.replies.length > 1;
+    steps.push({
+      id: 'reply',
+      kind: 'reply',
+      title: 'The AI’s second reply',
+      subtitle: came ? 'Not used' : 'It never came',
+      state: came ? 'warning' : 'failed',
+      text: came
+        ? 'The checker did not show more of this reply than of the first one, so the Brain used the first one.'
+        : `The AI did not finish${secondTry.error ? ` (${secondTry.error.replaceAll('_', ' ')})` : ''}, so the Brain used the first reply.`,
+      round: writing,
+      reply: 'second',
+    });
+  } else if (story.detail === 'full') {
     const timing = writing ?? undefined;
     steps.push({
       id: 'reply',
       kind: 'reply',
-      title: 'The AI’s reply',
+      title: secondTry ? 'The AI’s second reply' : 'The AI’s reply',
       subtitle: replySubtitle(story),
       state: story.reply ? 'done' : 'failed',
       text: story.reply
@@ -692,6 +757,7 @@ export function storySteps(story: Story): StoryStep[] {
           : 'The AI does not write the campus facts itself. It picks records, and the code prints them.'
         : `The AI did not finish${story.error ? ` (${story.error.replaceAll('_', ' ')})` : ''}.`,
       round: timing,
+      ...(secondTry ? { reply: 'second' as const } : {}),
     });
   }
 
@@ -719,6 +785,19 @@ export function storySteps(story: Story): StoryStep[] {
   }
   steps.push(answerStep(story));
   return steps;
+}
+
+function firstReplyStep({ first, chosen }: SecondTry): StoryStep {
+  return {
+    id: 'first-reply',
+    kind: 'reply',
+    title: 'The AI’s first reply',
+    subtitle: chosen === 'first' ? 'Used in the end' : 'Not used',
+    state: 'warning',
+    text: 'The checker did not show all of this reply. The Brain told the AI why, and the AI got one more try.',
+    round: first,
+    reply: 'first',
+  };
 }
 
 function replySubtitle({ reply, danger, check }: Story): string {

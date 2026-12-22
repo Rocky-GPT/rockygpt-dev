@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Loader2 } from 'lucide-react';
 import { BrainMarkdown } from '@/components/BrainMarkdown';
 import { storyOf } from '@/lib/answer-list';
-import { formatMs } from '@/lib/answer-story';
+import { formatMs, partialByNote } from '@/lib/answer-story';
 import { JsonViewer } from '@/components/JsonViewer';
 import { SourcesPanel } from './SourcesPanel';
 import { PipelineTab } from './PipelineTab';
@@ -200,18 +200,19 @@ function StatusPill({ turn }: { turn: Turn }) {
   // The Brain's own verdict when it gave one: a 200 can still be "partial"
   // or "unavailable", and that is not the same green as a full answer.
   const verdict = typeof turn.raw?.status === 'string' ? turn.raw.status : undefined;
+  const noteOnly = partialByNote(storyOf(turn));
   const label =
     turn.status === 'failed'
       ? 'Failed'
       : verdict
-        ? humanizeIdentifier(verdict)
+        ? `${humanizeIdentifier(verdict)}${noteOnly ? ', because of a note' : ''}`
         : turn.status === 'declined'
           ? 'Declined'
           : 'Answered';
   const tone =
     turn.status === 'failed'
       ? TONE_STYLE.bad
-      : turn.status === 'declined' || (verdict && verdict !== 'answered')
+      : turn.status === 'declined' || (verdict && verdict !== 'answered' && !noteOnly)
         ? TONE_STYLE.caution
         : TONE_STYLE.good;
   return <Pill className={tone}>{label}</Pill>;

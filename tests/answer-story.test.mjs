@@ -73,6 +73,14 @@ test('a small thing that often does no harm is told, but does not ask for a look
   assert.match(story('link_field').suspects[0], /holds a link/);
 });
 
+test('a whole answer with a fixed note under it is not shown as trouble', () => {
+  assert.equal(replies.closed_day.status, 'partial');
+  const answer = steps('closed_day').at(-1);
+  assert.equal(answer.state, 'done');
+  assert.match(answer.text, /because of the note under it: “Coverage is limited/);
+  assert.equal(steps('hard').at(-1).state, 'warning');
+});
+
 test('the first step to open is the one that failed', () => {
   const refused = steps('refused');
   assert.equal(refused[firstStep(refused)].id, 'check');

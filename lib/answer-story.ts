@@ -656,15 +656,23 @@ function shownToStudent({ danger, check, status, used }: Story): string {
   return `On the screen: ${parts.join(', ')}.`;
 }
 
+/** The Brain also says "partial" for a whole answer with a fixed note under it, such as "Coverage is limited". */
+export function partialByNote({ status, danger, check }: Story): boolean {
+  return status === 'partial' && !danger && check?.published === true && check.outcome === 'answered' && check.warnings.length > 0;
+}
+
 function answerStep(story: Story): StoryStep {
-  const state: StepState = !story.status || story.status === 'unavailable' ? 'failed' : story.status === 'answered' ? 'done' : 'warning';
+  const noteOnly = partialByNote(story);
+  const state: StepState =
+    !story.status || story.status === 'unavailable' ? 'failed' : story.status === 'answered' || noteOnly ? 'done' : 'warning';
+  const note = noteOnly ? ` The Brain calls it “partial” because of the note under it: “${story.check?.warnings.join(' ')}”` : '';
   return {
     id: 'answer',
     kind: 'answer',
     title: 'What the student sees',
-    subtitle: story.status ? story.status.replaceAll('_', ' ') : 'nothing came back',
+    subtitle: noteOnly ? 'partial, because of a note' : story.status ? story.status.replaceAll('_', ' ') : 'nothing came back',
     state,
-    text: shownToStudent(story),
+    text: `${shownToStudent(story)}${note}`,
   };
 }
 

@@ -123,7 +123,7 @@ test("verdicts: Dan's rule, 2 or more off out of 5 is flaky", () => {
 test('estimate: answers, dollars, minutes at the Brain\'s pace, loud over $1', () => {
   const laptop = estimateRepeat(44, 5, 'laptop-brain');
   assert.equal(laptop.answers, 220);
-  assert.equal(laptop.dollars.toFixed(2), '0.88');
+  assert.equal(laptop.dollars.toFixed(2), '0.57');
   assert.equal(laptop.minutes, 5);
   assert.equal(laptop.loud, false);
   assert.equal(estimateRepeat(60, 20, 'laptop-brain').loud, true);

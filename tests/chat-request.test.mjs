@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  FAILED_TURN_MESSAGE,
   HISTORY_BYTES,
   HISTORY_CHARACTERS,
   HISTORY_MESSAGES,
-  buildBody,
+  OLD_MESSAGE_CHARACTERS,
+  buildChatRequest as body,
   refusesOmittedMessages,
-  windowHistory,
   withoutOmittedMessages,
 } from '../lib/chat-request.ts';
 import { conversationHistory, historyOf, turnOutcome } from '../components/ask/types.ts';
@@ -16,11 +17,6 @@ const exchanges = (count, question = (i) => `Question ${i}`, answer = (i) => `An
     { role: 'user', content: question(i) },
     { role: 'assistant', content: answer(i) },
   ]).flat();
-
-const body = (history, next) => {
-  const { messages, omittedMessages } = windowHistory(history, next);
-  return buildBody({ message: next }, messages, omittedMessages);
-};
 
 test('a 30-turn conversation travels whole: Q29 still carries Q4-Q6 (09-29)', () => {
   // The old 40-message window sent only Q10-Q28 with Q29 at 5,229 characters.
@@ -41,15 +37,21 @@ test('past 80 messages the oldest exchanges go, and the Brain is told how many',
   assert.deepEqual(sent.messages.slice(0, -1), history.slice(sent.omittedMessages));
 });
 
-test('the character budget leaves out whole messages, never clips one', () => {
+test('an old long answer is clipped and says so, and the latest answer goes whole, as on the student site', () => {
   const long = 'x'.repeat(5_000);
-  const history = exchanges(6, () => 'Tell me more', () => long);
-  const { messages, omittedMessages } = windowHistory(history, 'Go on');
-  const characters = messages.reduce((sum, m) => sum + m.content.length, 0) + 'Go on'.length;
-  assert.ok(characters <= HISTORY_CHARACTERS);
-  assert.ok(messages.every((m) => m.content === long || m.content === 'Tell me more'));
-  assert.equal(omittedMessages + messages.length, history.length);
-  assert.ok(omittedMessages > 0);
+  const sent = body(exchanges(2, () => 'Tell me more', () => long), 'Go on');
+  assert.equal(sent.messages[1].content.length, OLD_MESSAGE_CHARACTERS);
+  assert.match(sent.messages[1].content, /rest of this earlier answer not sent\]$/);
+  assert.equal(sent.messages[3].content, long);
+  assert.equal('omittedMessages' in sent, false);
+});
+
+test('past the character budget whole messages go, the oldest first', () => {
+  const history = exchanges(12, () => 'Tell me more', () => 'x'.repeat(5_000));
+  const sent = body(history, 'Go on');
+  assert.ok(sent.messages.reduce((sum, message) => sum + message.content.length, 0) <= HISTORY_CHARACTERS);
+  assert.equal(sent.omittedMessages, history.length - (sent.messages.length - 1));
+  assert.ok(sent.omittedMessages > 0);
 });
 
 test('multibyte history stays under the byte cap the character budget misses (C03)', () => {
@@ -69,11 +71,12 @@ test('multibyte history stays under the byte cap the character budget misses (C0
 test('the omitted count includes an orphaned answer the window had to drop', () => {
   // Room for the last answer but not its question: the answer goes too.
   const history = [
-    { role: 'user', content: 'q'.repeat(HISTORY_CHARACTERS - 5) },
+    { role: 'user', content: 'q'.repeat(3_000) },
     { role: 'assistant', content: 'short' },
   ];
-  const sent = body(history, 'Next');
-  assert.deepEqual(sent.messages, [{ role: 'user', content: 'Next' }]);
+  const next = 'n'.repeat(HISTORY_CHARACTERS - 1_000);
+  const sent = body(history, next);
+  assert.deepEqual(sent.messages, [{ role: 'user', content: next }]);
   assert.equal(sent.omittedMessages, 2);
 });
 
@@ -104,7 +107,6 @@ test('an older Brain refusing omittedMessages gets the request again without it'
 
 // A turn as the workbench keeps it, with just what history reads.
 const turn = (question, status, raw, httpStatus = 200) => ({ question, status, raw, httpStatus });
-const notReady = { error: { code: 'not_ready' }, reason: 'not_ready' };
 
 test('a turn the Brain answered adds its question and its answer', () => {
   const answered = turn('nvm', 'ok', { answer: 'Which one?', status: 'clarification' });
@@ -114,62 +116,22 @@ test('a turn the Brain answered adds its question and its answer', () => {
   ]);
 });
 
-test('a "not ready" turn adds its question alone, so a follow-up keeps it (09-29)', () => {
-  assert.deepEqual(historyOf(turn("What's the next shuttle?", 'not_built', notReady, 503)), [
-    { role: 'user', content: "What's the next shuttle?" },
+test('a turn that failed keeps its question and says that no answer came, as on the student site', () => {
+  const kept = historyOf(turn('Where is Financial Aid?', 'failed', { answer: 'half' }, 500));
+  assert.deepEqual(body(kept, 'and now?').messages.map((message) => message.content), [
+    'Where is Financial Aid?',
+    FAILED_TURN_MESSAGE,
+    'and now?',
   ]);
-  // One saved before "not built yet" existed still counts, whatever it settled as.
-  assert.deepEqual(historyOf(turn('Where is Financial Aid?', 'failed', notReady, 503)), [
-    { role: 'user', content: 'Where is Financial Aid?' },
-  ]);
-});
-
-test('a turn that failed, or has not finished, adds nothing', () => {
-  const crashed = { error: { code: 'internal_error' }, reason: 'internal_error' };
-  assert.deepEqual(historyOf(turn('Hi', 'failed', crashed, 500)), []);
-  assert.deepEqual(historyOf(turn('Hi', 'failed', undefined, 0)), []);
+  // The Brain takes only a chat whose question and answer take turns.
+  assert.deepEqual(body(kept, 'and now?').messages.map((message) => message.role), ['user', 'assistant', 'user']);
   assert.deepEqual(historyOf(turn('Hi', 'pending', undefined, undefined)), []);
 });
 
-test('"what about tomorrow?" after a not-ready shuttle question carries that question', () => {
-  const turns = [
-    turn('Where is Financial Aid?', 'not_built', notReady, 503),
-    turn("What's the next shuttle?", 'not_built', notReady, 503),
-    turn('nvm', 'ok', { answer: 'Which one?' }),
-  ];
-  const { messages, omittedMessages } = windowHistory(
-    turns.flatMap(historyOf),
-    'What about tomorrow?'
-  );
-  const sent = buildBody({ message: 'What about tomorrow?' }, messages, omittedMessages);
-  assert.deepEqual(
-    sent.messages.map((m) => `${m.role}: ${m.content}`),
-    [
-      'user: Where is Financial Aid?',
-      "user: What's the next shuttle?",
-      'user: nvm',
-      'assistant: Which one?',
-      'user: What about tomorrow?',
-    ]
-  );
-  assert.equal(sent.omittedMessages, undefined);
-});
-
-test('a failed or pending turn adds nothing even when its body carries an answer', () => {
-  assert.deepEqual(historyOf(turn('Hi', 'failed', { answer: 'x' }, 500)), []);
-  assert.deepEqual(historyOf(turn('Hi', 'pending', { answer: 'x' }, undefined)), []);
-});
-
 test("a typed conversation never replays the bulk runner's turns", () => {
-  const turns = [
-    { ...turn('Bulk one', 'not_built', notReady, 503), bulk: true },
-    { ...turn('Bulk two', 'ok', { answer: 'A' }), bulk: true },
-    turn('Typed one', 'ok', { answer: 'B' }),
-    turn('Typed two', 'not_built', notReady, 503),
-  ];
+  const turns = [{ ...turn('Bulk one', 'ok', { answer: 'A' }), bulk: true }, turn('Typed one', 'ok', { answer: ' B ' })];
   assert.deepEqual(conversationHistory(turns), [
     { role: 'user', content: 'Typed one' },
     { role: 'assistant', content: 'B' },
-    { role: 'user', content: 'Typed two' },
   ]);
 });

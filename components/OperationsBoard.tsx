@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { useLiveMatch } from '@/components/ask/useLiveMatch';
 import { StatusPill, type PillTone } from '@/components/shell/StatusPill';
+import type { LiveMatch, MatchState } from '@/lib/live-match';
 
 interface ProbeBody {
   status?: string;
@@ -51,6 +53,7 @@ export function OperationsBoard() {
   const [readiness, setReadiness] = useState<Probe | null>(null);
   const [health, setHealth] = useState<Probe | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const match = useLiveMatch();
 
   const refresh = useCallback(async () => {
     const [readinessProbe, healthProbe] = await Promise.all([
@@ -82,12 +85,35 @@ export function OperationsBoard() {
         {checkedAt && <span className="text-xs text-muted-foreground">Checked {checkedAt}</span>}
       </div>
 
+      <MatchCard match={match} />
+
       <div className="grid gap-4 lg:grid-cols-3">
         <ReadinessCard probe={readiness} />
         <VectorStatusCard probe={readiness} />
         <HealthCard probe={health} />
       </div>
     </div>
+  );
+}
+
+const MATCH_TONE: Record<MatchState, PillTone> = { same: 'ok', different: 'warn', unknown: 'idle' };
+const MATCH_WORD: Record<MatchState, string> = { same: 'Same', different: 'Different', unknown: 'Unknown' };
+
+/** A test here only says something about the live site when these are the same. */
+function MatchCard({ match }: { match: LiveMatch | null }) {
+  if (!match) return <Card title="Is the test Brain the same as the live one?" tone="idle" pill="Checking…" />;
+  return (
+    <Card title="Is the test Brain the same as the live one?" tone={MATCH_TONE[match.state]} pill={match.headline}>
+      <ul className="space-y-2">
+        {match.lines.map((line) => (
+          <li key={line.label} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="w-32 font-semibold text-foreground">{line.label}</span>
+            <StatusPill tone={MATCH_TONE[line.state]}>{MATCH_WORD[line.state]}</StatusPill>
+            <span>{line.text}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

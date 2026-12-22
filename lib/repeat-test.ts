@@ -11,16 +11,17 @@
  * answer mentions ("open now (10:49am)") is not a fact either: it moves between tries.
  */
 
+import { COST_PER_ANSWER, LOUD_DOLLARS } from './cost.ts';
 import type { WayResult } from './laptop-vs-production';
 
 export type RepeatBrain = 'laptop-brain' | 'production-brain';
 
 export const REPEAT_BRAINS: { id: RepeatBrain; label: string; atOnce: number; secondsPerAnswer: number }[] = [
-  // The laptop Brain answers 8 turns at once and turns a 9th away with 429 "busy"
-  // (rockygpt-brain api/app.py, max_concurrent=8).
-  { id: 'laptop-brain', label: 'Laptop Brain', atOnce: 8, secondsPerAnswer: 15 },
-  // Production's small Render server: 2 at once, like Laptop vs Production.
-  { id: 'production-brain', label: 'Production Brain', atOnce: 2, secondsPerAnswer: 29 },
+  // A v4 Brain works on 16 answers at once and takes 120 a minute from one computer.
+  // 8 at once stays under both, and leaves room for another page that is asking too.
+  { id: 'laptop-brain', label: 'Laptop Brain', atOnce: 8, secondsPerAnswer: 10 },
+  // Students use this one, so it gets only 2 at once, like the Compare page.
+  { id: 'production-brain', label: 'Live Brain', atOnce: 2, secondsPerAnswer: 10 },
 ];
 
 export function repeatBrain(id: RepeatBrain) {
@@ -34,14 +35,6 @@ export function isRepeatBrain(value: unknown): value is RepeatBrain {
 export const MIN_TIMES = 5;
 export const MAX_TIMES = 10;
 export const TIMES_CHOICES = [5, 6, 7, 8, 9, 10];
-/**
- * Roughly what one answer costs in Luna calls, kept on the high side. The 11-03 Mac check
- * measured about $0.0003 an answer (15 answers, $0.0044; code-written answers cost nothing),
- * so this is about 3 times that. The real spend is shown as answers come back.
- */
-export const COST_PER_ANSWER = 0.001;
-/** A run estimated above this shows its cost box in red. */
-export const LOUD_DOLLARS = 1;
 
 export interface RepeatQuestion {
   id: string;
@@ -358,10 +351,10 @@ export function estimateRepeat(questions: number, times: number, brain: RepeatBr
   };
 }
 
-/** What a turn really cost, from a development Brain's metrics or v4 trace (nusd = billionths of a dollar). */
+/** What a turn really cost, from a development Brain's trace (nusd = billionths of a dollar). */
 export function spentDollars(result: WayResult): number | null {
-  const raw = result.raw as { metrics?: { committedNusd?: unknown }; trace?: { spent_nusd?: unknown } } | null;
-  const nusd = raw?.metrics?.committedNusd ?? raw?.trace?.spent_nusd;
+  const raw = result.raw as { trace?: { spent_nusd?: unknown } } | null;
+  const nusd = raw?.trace?.spent_nusd;
   return typeof nusd === 'number' && Number.isFinite(nusd) ? nusd / 1e9 : null;
 }
 

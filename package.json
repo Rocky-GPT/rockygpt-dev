@@ -12,9 +12,6 @@
     "start": "next start -p 3100",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:export": "node --experimental-strip-types --test tests/turn-export.test.mjs",
-    "test:chat": "node --experimental-strip-types --test tests/chat-request.test.mjs tests/turn-outcome.test.mjs tests/brain-metrics.test.mjs",
-    "test:dev": "node --experimental-strip-types --test tests/office-facts.test.mjs tests/timing-groups.test.mjs tests/markdown-preview.test.mjs tests/fact-packet.test.mjs tests/inspector-tabs.test.mjs tests/pipeline.test.mjs tests/laptop-vs-production.test.mjs tests/repeat-test.test.mjs tests/budget.test.mjs tests/playground-flow.test.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

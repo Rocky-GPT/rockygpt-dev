@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Loader2 } from 'lucide-react';
 import { BrainMarkdown } from '@/components/BrainMarkdown';
-import { factPacketOf, writerInputOf } from '@/lib/fact-packet';
+import { storyOf } from '@/lib/answer-list';
+import { formatMs } from '@/lib/answer-story';
 import { JsonViewer } from '@/components/JsonViewer';
 import { SourcesPanel } from './SourcesPanel';
 import { PipelineTab } from './PipelineTab';
-import { PacketTab, TONE, formatMs } from './TraceView';
 import { useNow } from './useNow';
 import { useAskSession } from './AskSession';
-import { shownTab } from '@/lib/inspector-tabs';
 import { turnTabs } from './turnTabs';
-import type { Turn } from './types';
+import type { Mark, Turn } from './types';
+import { TONE_STYLE, WhyChip } from './WhyChip';
 
 /**
  * One turn, read top to bottom: a header that says how it went at a glance,
@@ -53,7 +53,6 @@ export function TurnInspector({
   const live = turn.status === 'pending';
   const citations = Array.isArray(turn.raw?.citations) ? turn.raw.citations : [];
   const tabs = turnTabs(turn);
-  const shown = shownTab(tabs, tab);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -76,6 +75,7 @@ export function TurnInspector({
           </div>
         </div>
         <Summary turn={turn} />
+        {!live && <Marking key={turn.localId} turn={turn} />}
         <div
           ref={tabBar}
           role="tablist"
@@ -84,7 +84,7 @@ export function TurnInspector({
           className="mt-3 flex gap-1 overflow-x-auto px-3"
         >
           {tabs.map((item) => {
-            const selected = shown === item.id;
+            const selected = tab === item.id;
             return (
               <button
                 key={item.id}
@@ -114,16 +114,11 @@ export function TurnInspector({
       </header>
 
       <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
-        {shown === 'answer' && <AnswerTab turn={turn} />}
-        {shown === 'pipeline' && (
-          <PipelineTab
-            turn={turn}
-            tabs={tabs.map((item) => item.id)}
-            onOpen={setTab}
-            wide={wide}
-          />
+        {tab === 'answer' && <AnswerTab turn={turn} />}
+        {tab === 'pipeline' && (
+          <PipelineTab turn={turn} onOpen={setTab} wide={wide} />
         )}
-        {shown === 'sources' &&
+        {tab === 'sources' &&
           (citations.length > 0 ? (
             <SourcesPanel citations={citations} />
           ) : (
@@ -131,8 +126,7 @@ export function TurnInspector({
               {live ? 'Sources arrive with the answer.' : 'This answer cites no sources.'}
             </Placeholder>
           ))}
-        {shown === 'packet' && <PacketTab turn={turn} />}
-        {shown === 'raw' && <RawTab turn={turn} />}
+        {tab === 'raw' && <RawTab turn={turn} />}
       </div>
     </div>
   );
@@ -140,31 +134,54 @@ export function TurnInspector({
 
 /* --------------------------------------------------------------- Header */
 
-/** The turn at a glance: how it came out, how long it took, and who answered. */
+/** The turn at a glance: how it came out and why, how long it took, and which data answered. */
 function Summary({ turn }: { turn: Turn }) {
-  const model = typeof turn.raw?.model === 'string' ? turn.raw.model : undefined;
-
+  const story = storyOf(turn);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 px-5">
       <StatusPill turn={turn} />
+      {turn.status !== 'pending' && <WhyChip why={story.why} />}
       {turn.latencyMs !== undefined && <Pill>{formatMs(turn.latencyMs)}</Pill>}
+      {story.usd !== undefined && <Pill>${story.usd.toFixed(4)}</Pill>}
       {turn.httpStatus !== undefined && (turn.httpStatus < 200 || turn.httpStatus >= 300) && (
-        <Pill
-          className={
-            turn.status === 'not_built'
-              ? TONE.neutral
-              : 'border-red-500/30 bg-red-500/10 text-red-300'
-          }
-        >
-          HTTP {turn.httpStatus}
-        </Pill>
+        <Pill className={TONE_STYLE.bad}>HTTP {turn.httpStatus}</Pill>
       )}
-      {model && (
-        <Pill className="border-white/10 bg-white/[0.04] font-mono text-muted-foreground">
-          {model}
-        </Pill>
-      )}
+      {story.release && <Pill>data {story.release}</Pill>}
       {turn.requestId && <RequestId id={turn.requestId} />}
+    </div>
+  );
+}
+
+/** A person's own verdict. It stays with the turn, and goes into every export and saved run. */
+function Marking({ turn }: { turn: Turn }) {
+  const { setTurns } = useAskSession();
+  const change = (patch: Partial<Turn>) =>
+    setTurns((all) => all.map((item) => (item.localId === turn.localId ? { ...item, ...patch } : item)));
+  const button = (mark: Mark, label: string, style: string) => (
+    <button
+      type="button"
+      aria-pressed={turn.mark === mark}
+      onClick={() => change({ mark: turn.mark === mark ? undefined : mark })}
+      title={`Mark this answer ${mark} (${mark === 'right' ? 'R' : 'W'})`}
+      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+        turn.mark === mark ? style : 'border-border text-muted-foreground hover:text-foreground'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="mt-2 flex items-center gap-1.5 px-5">
+      <span className="text-[11px] text-muted-foreground">Your verdict:</span>
+      {button('right', 'Right', TONE_STYLE.good)}
+      {button('wrong', 'Wrong', TONE_STYLE.bad)}
+      <input
+        defaultValue={turn.note ?? ''}
+        onChange={(event) => change({ note: event.target.value || undefined })}
+        placeholder="Note"
+        aria-label="Note about this answer"
+        className="min-w-0 flex-1 rounded-md border border-transparent bg-white/[0.03] px-2 py-0.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-sky-500/50 focus:outline-none"
+      />
     </div>
   );
 }
@@ -186,21 +203,17 @@ function StatusPill({ turn }: { turn: Turn }) {
   const label =
     turn.status === 'failed'
       ? 'Failed'
-      : turn.status === 'not_built'
-        ? 'Not built yet'
-        : verdict
-          ? humanizeIdentifier(verdict)
-          : turn.status === 'declined'
-            ? 'Declined'
-            : 'Answered';
+      : verdict
+        ? humanizeIdentifier(verdict)
+        : turn.status === 'declined'
+          ? 'Declined'
+          : 'Answered';
   const tone =
     turn.status === 'failed'
-      ? 'border-red-500/30 bg-red-500/10 text-red-300'
-      : turn.status === 'not_built'
-        ? TONE.neutral
-        : turn.status === 'declined' || (verdict && verdict !== 'answered')
-          ? TONE.attention
-          : TONE.positive;
+      ? TONE_STYLE.bad
+      : turn.status === 'declined' || (verdict && verdict !== 'answered')
+        ? TONE_STYLE.caution
+        : TONE_STYLE.good;
   return <Pill className={tone}>{label}</Pill>;
 }
 
@@ -228,40 +241,28 @@ function RequestId({ id }: { id: string }) {
 function AnswerTab({ turn }: { turn: Turn }) {
   const answer = typeof turn.raw?.answer === 'string' ? turn.raw.answer : undefined;
   if (turn.status === 'pending') return <LiveAnswer />;
-  const packet = factPacketOf(turn.raw);
-  if (!answer && packet) {
-    // A Brain in JSON mode writes no text. Its output is what a writer would be handed, and the
-    // Fact Packet it was cut from.
-    const writerInput = writerInputOf(turn.raw);
-    return (
-      <div className="space-y-4 px-5 py-4">
-        {writerInput && (
-          <div className="overflow-hidden rounded-xl border border-border">
-            <JsonViewer data={writerInput} title="Writer input · what the writer receives" alwaysOpen className="border-t-0" />
-          </div>
-        )}
-        <div className="overflow-hidden rounded-xl border border-border">
-          <JsonViewer
-            data={packet}
-            title={writerInput ? 'Fact Packet · the Brain’s full record' : 'Answer · Fact Packet JSON'}
-            alwaysOpen={!writerInput}
-            className="border-t-0"
-          />
-        </div>
-      </div>
-    );
-  }
   if (answer) {
     return (
       <div className="px-5 py-4">
         <div className="rounded-xl border border-border bg-neutral-950/70 p-4 text-[15px] leading-7 text-foreground">
           <BrainMarkdown>{answer}</BrainMarkdown>
         </div>
+        {turn.expected && (
+          <div className="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/[0.06] p-4 text-sm leading-6 text-foreground">
+            <p className="mb-1 text-xs font-semibold text-sky-200">What a good reply says, from the question set</p>
+            <p className="whitespace-pre-wrap">{turn.expected}</p>
+            {turn.mustNot && (
+              <>
+                <p className="mb-1 mt-3 text-xs font-semibold text-red-200">What it must not say</p>
+                <p className="whitespace-pre-wrap">{turn.mustNot}</p>
+              </>
+            )}
+          </div>
+        )}
       </div>
     );
   }
   if (turn.status === 'failed') return <FailurePanel turn={turn} />;
-  if (turn.status === 'not_built') return <NotBuiltPanel />;
   return (
     <div className="px-5 py-4">
       <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-neutral-950/70 p-3 font-mono text-xs leading-5 text-foreground">
@@ -332,20 +333,6 @@ function FailurePanel({ turn }: { turn: Turn }) {
             <FailureDetail label="Retryable" value={retryable ? 'Yes' : 'No'} />
           )}
         </dl>
-      </div>
-    </div>
-  );
-}
-
-/** The Brain answered "not ready": nothing broke, the step for this question isn't built. */
-function NotBuiltPanel() {
-  return (
-    <div className="px-5 py-4">
-      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-base font-semibold text-foreground">Not built yet</p>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          The Brain answered &quot;not ready&quot;: the step for this question isn&apos;t built yet.
-        </p>
       </div>
     </div>
   );

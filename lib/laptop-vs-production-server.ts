@@ -81,8 +81,8 @@ function productionTarget() {
   return production;
 }
 
-// The live site and the production Brain both run on production's one small Render
-// server; a freed slot passes straight to the next waiting ask.
+// The live site and the live Brain both land on the one service that students use; a freed slot
+// passes straight to the next waiting ask.
 let productionActive = 0;
 const productionWaiting: (() => void)[] = [];
 
@@ -111,12 +111,7 @@ function releaseProductionSlot() {
   else productionActive -= 1;
 }
 
-export interface AskOptions {
-  /** Ask the laptop Brain for its trace and metrics (the Repeat Test page reads the real spend from them). */
-  diagnostics?: boolean;
-}
-
-async function send(way: WayId, question: string, signal: AbortSignal, options: AskOptions = {}): Promise<WayResult> {
+async function send(way: WayId, question: string, signal: AbortSignal): Promise<WayResult> {
   const messages = [{ role: 'user', content: question }];
   const headers = new Headers({ 'content-type': 'application/json', 'user-agent': USER_AGENT });
   let url: string;
@@ -130,7 +125,10 @@ async function send(way: WayId, question: string, signal: AbortSignal, options: 
     if (!brain) return failedReply(way, 'BRAIN_URL is not set for this dev server.', 0);
     url = `${brain}/v1/chat`;
     headers.set('accept', 'application/json');
-    if (options.diagnostics) headers.set('x-rockygpt-diagnostics', '1');
+    // Its trace says why the answer came out as it did, and what it cost.
+    headers.set('x-rockygpt-diagnostics', '1');
+    const token = (process.env.SERVICE_TOKEN || process.env.STAGING_SERVICE_TOKEN)?.trim();
+    if (token) headers.set(TOKEN_HEADER, token);
   } else {
     const target = await productionTarget();
     url = `${target.url}/v1/chat`;
@@ -162,17 +160,16 @@ async function send(way: WayId, question: string, signal: AbortSignal, options: 
 export async function askWay(
   way: WayId,
   question: string,
-  signal: AbortSignal,
-  options: AskOptions = {}
+  signal: AbortSignal
 ): Promise<WayResult> {
-  if (!wayFor(way).production) return send(way, question, signal, options);
+  if (!wayFor(way).production) return send(way, question, signal);
   try {
     await productionSlot(signal);
   } catch {
     return failedReply(way, 'Stopped before it answered.', 0);
   }
   try {
-    return await send(way, question, signal, options);
+    return await send(way, question, signal);
   } catch (error) {
     return failedReply(way, error instanceof Error ? error.message : 'The ask failed.', 0);
   } finally {

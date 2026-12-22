@@ -33,65 +33,69 @@ export function validate(state: ComposerState): ValidationProblem[] {
 }
 
 /**
- * The window mirrors the student app's (09-29): up to 80 messages counting the new
- * question (the Brain's own limit), 24,000 characters (half the Brain's 48,000), and
- * a serialized size under the Brain's 64 KB body cap, since multibyte text can pass
- * the character budget and still be refused (client audit C03). The old 40-message
- * window dropped Q4–Q6 of a 30-turn run at only 5,229 characters. Messages are never
- * clipped here, only left out whole, oldest first.
+ * How much of a chat travels with each new question. These numbers and the rules below are the
+ * student site's own (rockygpt-ui lib/chat-conversation.ts, `buildChatRequest`), so a bulk run tests
+ * the memory that a student gets. Change both together.
  */
 export const HISTORY_MESSAGES = 80;
 export const HISTORY_CHARACTERS = 24_000;
+/** An old answer is clipped, not dropped: its opening is what later questions refer to. */
+export const OLD_MESSAGE_CHARACTERS = 4_000;
+/** The latest answer goes whole, up to the Brain's own limit for one message. */
+export const LATEST_ANSWER_CHARACTERS = 16_000;
 export const HISTORY_BYTES = 60 * 1024;
-/** Room for `,"omittedMessages":N` in the byte budget. */
-const OMITTED_FIELD_BYTES = 32;
+/** What the student site puts in the place of an answer that never came. */
+export const FAILED_TURN_MESSAGE = 'The previous request failed. No answer was delivered.';
 
 const encoder = new TextEncoder();
-const bytes = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
 
-export interface HistoryWindow {
-  messages: ChatMessageInput[];
-  /** How many of `history`'s messages, all older than the kept ones, were left out. */
-  omittedMessages: number;
+/** One message of the chat so far. A failed turn's answer has `isError`. */
+export interface HistoryMessage extends ChatMessageInput {
+  isError?: boolean;
 }
 
-/** The most recent messages of `history` that fit alongside `nextMessage`. */
-export function windowHistory(history: ChatMessageInput[], nextMessage: string): HistoryWindow {
-  const next = nextMessage.trim();
-  const kept: ChatMessageInput[] = [];
-  let characters = HISTORY_CHARACTERS - next.length;
-  let size =
-    HISTORY_BYTES - bytes({ messages: [{ role: 'user', content: next }] }) - OMITTED_FIELD_BYTES;
+function clip(message: ChatMessageInput, limit: number): ChatMessageInput {
+  if (message.content.length <= limit) return message;
+  const marker = `… [rest of this earlier ${message.role === 'assistant' ? 'answer' : 'message'} not sent]`;
+  return { role: message.role, content: `${message.content.slice(0, limit - marker.length).trimEnd()}${marker}` };
+}
+
+function requestBody(messages: ChatMessageInput[], omittedMessages: number): ChatRequestBody {
+  return omittedMessages > 0 ? { messages, omittedMessages } : { messages };
+}
+
+/** The request for a new question: as much of the chat as fits, newest first, and the question. */
+export function buildChatRequest(chat: readonly HistoryMessage[], question: string): ChatRequestBody {
+  const latestAnswer = chat.findLastIndex((message) => message.role === 'assistant' && !message.isError && message.content);
+  const history = chat.flatMap<ChatMessageInput>((message, index) => {
+    if (message.isError) return [{ role: 'assistant', content: FAILED_TURN_MESSAGE }];
+    if (!message.content) return [];
+    const limit = index === latestAnswer ? LATEST_ANSWER_CHARACTERS : OLD_MESSAGE_CHARACTERS;
+    return [clip({ role: message.role, content: message.content }, limit)];
+  });
+
+  const current: ChatMessageInput = { role: 'user', content: question.trim() };
+  let kept: ChatMessageInput[] = [];
+  let characters = HISTORY_CHARACTERS - current.content.length;
   for (let index = history.length - 1; index >= 0; index -= 1) {
     const message = history[index];
-    // One comma joins it to the array.
-    const cost = bytes(message) + 1;
-    if (
-      kept.length >= HISTORY_MESSAGES - 1 ||
-      message.content.length > characters ||
-      cost > size
-    ) {
-      break;
-    }
+    if (kept.length >= HISTORY_MESSAGES - 1 || message.content.length > characters) break;
     kept.unshift(message);
     characters -= message.content.length;
-    size -= cost;
   }
-  // The Brain requires a conversation to open with a question, so a window that
-  // starts mid-exchange drops the orphaned answer.
-  while (kept.length > 0 && kept[0].role !== 'user') kept.shift();
-  return { messages: kept, omittedMessages: history.length - kept.length };
-}
-
-export function buildBody(
-  state: ComposerState,
-  priorMessages: ChatMessageInput[],
-  omittedMessages = 0
-): ChatRequestBody {
-  return {
-    messages: [...priorMessages, { role: 'user', content: state.message.trim() }],
-    ...(omittedMessages > 0 ? { omittedMessages } : {}),
+  // The Brain requires a chat to open with a question, so a window that starts in the middle of an
+  // exchange drops the orphaned answer.
+  const dropOrphan = () => {
+    while (kept.length > 0 && kept[0].role !== 'user') kept = kept.slice(1);
   };
+  dropOrphan();
+  let request = requestBody([...kept, current], history.length - kept.length);
+  while (kept.length > 0 && encoder.encode(JSON.stringify(request)).byteLength > HISTORY_BYTES) {
+    kept = kept.slice(1);
+    dropOrphan();
+    request = requestBody([...kept, current], history.length - kept.length);
+  }
+  return request;
 }
 
 /** Whether a 422 is an older Brain refusing omittedMessages as an unknown field. */

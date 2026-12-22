@@ -4,7 +4,7 @@
  * The Brain admits every paid call against a ledger: a call first holds its worst-case cost,
  * then settles to what it really cost. A hold that never settled ("uncertain") still counts.
  * So what is left = the cap + the month's extra - this month's settled costs - every open hold.
- * The page reads it from the Brain because only the Brain's role may read that ledger.
+ * A v4 Brain on the laptop keeps the ledger in memory, so a restart starts the count again.
  */
 
 const NUSD_PER_DOLLAR = 1e9;

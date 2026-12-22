@@ -2,13 +2,11 @@
 
 import 'server-only';
 import { brainAddress, type ServiceAddress } from './brain-address';
-import { brainFailureBody, failureMessage, type FailureReason } from './brain-failure';
+import { brainFailureBody, type FailureReason } from './brain-failure';
 import { refusesOmittedMessages, withoutOmittedMessages } from './chat-request';
 
 const PROBE_TIMEOUT_MS = 5_000;
 const CHAT_TIMEOUT_MS = 60_000;
-// The Brain gives its own database 5 seconds before it answers 503, so a read waits longer than that.
-const DEV_READ_TIMEOUT_MS = 7_000;
 
 function targetFor(path: string, address: ServiceAddress = brainAddress()): string | null {
   const { url } = address;
@@ -127,9 +125,8 @@ export async function proxyBrainChat(request: Request): Promise<Response> {
     });
     const environmentToken = (process.env.SERVICE_TOKEN || process.env.STAGING_SERVICE_TOKEN)?.trim();
     if (environmentToken) headers.set('x-rockygpt-environment-token', environmentToken);
-    // A development Brain then adds which Brain answered, the evidence the writer and
-    // reviewer were given, and every draft with its verdicts. The student app never
-    // asks, and a production Brain ignores it.
+    // A development Brain then adds its `trace`: every step of the answer. The student app
+    // never asks, and a production Brain ignores it.
     headers.set('x-rockygpt-diagnostics', '1');
     // The timeout alone kept a closed Dev tab's turn running on the Brain for up to
     // a minute; the student route already passes its tab's signal (09-29). Each send
@@ -182,9 +179,10 @@ export interface BrainRead<T> {
 }
 
 export async function readBrainProbe<T>(
-  path: '/health' | '/readiness' | '/openapi.json'
+  path: '/health' | '/readiness',
+  address: ServiceAddress = brainAddress()
 ): Promise<BrainRead<T>> {
-  const target = targetFor(path);
+  const target = targetFor(path, address);
   if (target === null) return { problem: 'BRAIN_URL is not set in this environment.' };
 
   try {
@@ -193,10 +191,10 @@ export async function readBrainProbe<T>(
       cache: 'no-store',
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
-    if (!response.ok) return { problem: `The brain answered HTTP ${response.status}.` };
+    if (!response.ok) return { problem: `The Brain answered HTTP ${response.status}.` };
     return { data: (await response.json()) as T };
   } catch {
-    return { problem: 'The brain is not reachable.' };
+    return { problem: 'The Brain is not reachable.' };
   }
 }
 
@@ -228,38 +226,4 @@ export async function proxyBrainDev(
   } catch (error) {
     return upstreamFailure(error, `GET ${path}`, timeoutMs);
   }
-}
-
-/** Server components read a development route here. Says plainly why a read failed. */
-export async function readBrainDev<T>(path: string): Promise<BrainRead<T>> {
-  const target = targetFor(path);
-  if (target === null) return { problem: 'BRAIN_URL is not set in this environment.' };
-  let response: Response;
-  try {
-    response = await fetch(target, {
-      headers: devHeaders(),
-      cache: 'no-store',
-      signal: AbortSignal.timeout(DEV_READ_TIMEOUT_MS),
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      return { problem: `The Brain did not answer within ${DEV_READ_TIMEOUT_MS / 1_000} seconds.` };
-    }
-    return { problem: 'The Brain is not reachable.' };
-  }
-  if (response.status === 404) {
-    return { problem: `This Brain does not serve ${path}. It serves it only in development.` };
-  }
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    return {
-      problem: response.ok
-        ? 'The Brain returned an unreadable response.'
-        : `The Brain answered HTTP ${response.status} with an unreadable response.`,
-    };
-  }
-  if (!response.ok) return { problem: failureMessage(body, response.status) };
-  return { data: body as T };
 }

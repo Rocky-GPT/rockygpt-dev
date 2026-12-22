@@ -1,78 +1,23 @@
 /**
  * @module lib/turn-export
- * The Ask & Inspect conversation as the export writes it.
+ * The Ask & Inspect turns as the export and the saved runs write them.
  *
- * The export is read by whoever debugs a turn later, often an AI with only the
- * file: it has to say when each turn ran, which dataset answered, how long the student
- * waited, and what the Brain did. A development Brain sends its lookups (`trace`) and its
- * decisions (`metrics`) only to this app; both stay inside `response`, as sent.
+ * The file is read by whoever debugs a turn later, often an AI with only the file: it says when
+ * each turn ran, which data answered, how long it took, why the answer came out as it did, how a
+ * person marked it, and what the Brain sent, with its `trace` as sent.
  *
- * Nothing is written twice: the conversation's messages and the evidence records
- * are listed once, and each turn names them. A 30-turn export on 09-28 was 445 KB,
- * about 72% of it repeats: every turn's history (40%), indentation (27%), and
- * `metrics.toolResults`, which is `trace` without its arguments (10%).
- *
- * Evidence is listed once per distinct representation, not once per ID: a profile
- * lookup and a search can return the same record ID with different identity, scope
- * and limitations, and the first-wins table made Q8 of 09-28 read Q7's copy (09-29):
- * - `evidence[id]` is the first representation seen (version 0);
- * - `evidenceVersions[id]` lists each later, different one (version 1 is `[0]`);
- * - a turn's `diagnostics.evidenceIds` names each record as `"id"` for version 0 or
- *   `{ "id": id, "version": n }` for a later one, so each turn reconstructs exactly
- *   the objects it received (`exportedEvidence` below).
+ * The conversation's messages are listed once, and each turn names them by index. A 30-turn export
+ * on 09-28 was 445 KB, and 40% of it was the same history again.
  */
 
-import { currentOutcome, type Turn } from '../components/ask/types.ts';
+import type { Turn } from '../components/ask/types.ts';
+import { brainBody, readStory } from './answer-story.ts';
 import type { ChatMessageInput } from './chat-request.ts';
-import { factPacketOf } from './fact-packet.ts';
 
-type Json = Record<string, unknown>;
-
-function record(value: unknown): Json | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : undefined;
-}
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' && value ? value : null;
-}
-
-/** The Brain's diagnostics: at the top of an answer, inside the Brain's own body on a refusal. */
-export function turnDiagnostics(raw: Json | undefined): Json | undefined {
-  return record(raw?.diagnostics) ?? record(record(raw?.upstreamResponse)?.diagnostics);
-}
-
-/** What the student would first read as an answer, and when: the answer, else a failure's emergency help. */
-function firstAnswerText(turn: Turn): { kind: string | null; atMs: number | null } {
-  const atMs = turn.latencyMs ?? null;
-  if (turn.status === 'pending') return { kind: null, atMs: null };
-  if (text(turn.raw?.answer)) return { kind: 'answer', atMs };
-  if (factPacketOf(turn.raw)) return { kind: 'fact_packet', atMs };
-  if (turn.raw?.emergency) return { kind: 'emergency_help', atMs };
-  return { kind: null, atMs: null };
-}
-
-/** How a turn names one evidence record: its ID, or its ID and a later version. */
-export type EvidenceRef = string | { id: string; version: number };
-
-/** The same JSON whatever the key order, to tell representations apart. */
-function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, item: unknown) =>
-    item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(
-          Object.entries(item as Json).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        )
-      : item
-  );
-}
-
-/** What the conversation's turns share: each message and evidence record, once. */
+/** What the conversation's turns share: each message, once. */
 export class ExportTables {
   messages: ChatMessageInput[] = [];
-  evidence: Record<string, unknown> = {};
-  evidenceVersions: Record<string, unknown[]> = {};
   private seen = new Map<string, number>();
-  /** Each ID's representations so far, canonical, in version order. */
-  private shapes = new Map<string, string[]>();
 
   /** A message's place in `messages`, adding it the first time it is seen. */
   message(message: ChatMessageInput): number {
@@ -84,65 +29,11 @@ export class ExportTables {
     }
     return index;
   }
-
-  /** Records keyed by ID and version; the references, in order, for the turn to name them by. */
-  records(value: unknown): EvidenceRef[] | undefined {
-    if (!Array.isArray(value)) return undefined;
-    const refs: EvidenceRef[] = [];
-    for (const item of value) {
-      const id = record(item)?.id;
-      if (typeof id !== 'string') continue;
-      const shape = canonical(item);
-      const shapes = this.shapes.get(id);
-      if (!shapes) {
-        this.shapes.set(id, [shape]);
-        this.evidence[id] = item;
-        refs.push(id);
-        continue;
-      }
-      let version = shapes.indexOf(shape);
-      if (version === -1) {
-        version = shapes.push(shape) - 1;
-        (this.evidenceVersions[id] ??= []).push(item);
-      }
-      refs.push(version === 0 ? id : { id, version });
-    }
-    return refs;
-  }
-}
-
-/** The record a turn's evidence reference names, from a parsed export. */
-export function exportedEvidence(
-  exported: { evidence: Record<string, unknown>; evidenceVersions?: Record<string, unknown[]> },
-  ref: EvidenceRef
-): unknown {
-  if (typeof ref === 'string') return exported.evidence[ref];
-  return ref.version === 0
-    ? exported.evidence[ref.id]
-    : exported.evidenceVersions?.[ref.id]?.[ref.version - 1];
-}
-
-/** The response without the evidence records the export keeps once in its table. */
-function slimResponse(raw: Json | undefined, tables: ExportTables): Json | undefined {
-  if (!raw) return raw;
-  const slim = (body: Json): Json => {
-    const diagnostics = record(body.diagnostics);
-    const out: Json = { ...body };
-    if (diagnostics) {
-      const { evidence, ...rest } = diagnostics;
-      const evidenceIds = tables.records(evidence);
-      out.diagnostics = evidenceIds ? { ...rest, evidenceIds } : rest;
-    }
-    return out;
-  };
-  const out = slim(raw);
-  const upstream = record(raw.upstreamResponse);
-  if (upstream) out.upstreamResponse = slim(upstream);
-  return out;
 }
 
 export function exportTurn(turn: Turn, tables: ExportTables = new ExportTables()) {
-  const first = firstAnswerText(turn);
+  const story = readStory({ raw: turn.raw, failure: turn.failure });
+  const settled = turn.status !== 'pending';
   return {
     question: turn.question,
     // A bulk run sends each question alone unless history was kept; say so, since a
@@ -154,41 +45,103 @@ export function exportTurn(turn: Turn, tables: ExportTables = new ExportTables()
           }` +
           (turn.request.omittedMessages ? ` (${turn.request.omittedMessages} older not sent)` : '')
         : turn.bulk
-          ? 'no history (bulk run, each question on its own)'
+          ? 'no history (first question of its chat in a bulk run)'
           : 'no history (first question)',
-    // As the inspector reads it now: a not-ready turn exports as `not_built`, not `failed`.
-    status: currentOutcome(turn).status,
+    status: turn.status,
     httpStatus: turn.httpStatus,
+    failure: turn.failure ?? null,
+    // Read from the Brain's trace by lib/answer-story.ts. A person's verdict is `mark`.
+    why: settled ? { code: story.why.code, label: story.why.label, text: story.why.text } : null,
+    suspects: settled ? story.suspects : [],
+    records: { found: story.found, used: story.used },
+    mark: turn.mark ?? null,
+    note: turn.note ?? null,
+    expected: turn.expected ?? null,
+    mustNot: turn.mustNot ?? null,
+    // Which chat of a bulk run it belongs to. The questions of one chat share its memory.
+    chat: turn.chat ?? null,
     sentAt: new Date(turn.startedAt).toISOString(),
     finishedAt: turn.finishedAt === undefined ? null : new Date(turn.finishedAt).toISOString(),
-    timing: {
-      firstAnswerTextMs: first.atMs,
-      firstAnswerText: first.kind,
-      totalMs: turn.latencyMs ?? null,
-      browser: turn.timing ?? null,
-    },
-    brain: { datasetVersion: text(turn.raw?.datasetVersion) },
+    timing: { totalMs: turn.latencyMs ?? null, brainMs: story.brainMs ?? null, browser: turn.timing ?? null },
+    usd: story.usd ?? null,
+    brain: { release: story.release ?? null, model: story.model ?? null },
     requestId: turn.requestId,
     // Indexes into the export's `messages`, oldest first; the last is this question.
     request: { ...turn.request, messages: turn.request.messages.map((m) => tables.message(m)) },
-    // The Brain's reply as sent, with its `trace` (each office lookup) and `metrics` (who
-    // decided, model calls, spend) when a development Brain was asked for them.
-    response: slimResponse(turn.raw, tables),
+    // The Brain's reply as sent. Only a development Brain adds a `trace`.
+    response: turn.raw,
   };
 }
 
-/** Every turn, with the messages and evidence they share listed once. Compact JSON. */
-export function exportConversation(turns: Turn[], exportedAt: Date = new Date()): string {
+/** Every turn, with the messages they share listed once. Compact JSON. */
+export function exportConversation(
+  turns: Turn[],
+  exportedAt: Date = new Date(),
+  about: Record<string, unknown> = {}
+): string {
   const tables = new ExportTables();
   const exported = turns.map((turn) => exportTurn(turn, tables));
   return JSON.stringify({
     exportedAt: exportedAt.toISOString(),
-    // Each turn's `request.messages` are indexes into `messages`; each entry of a
-    // turn's `diagnostics.evidenceIds` is a key of `evidence` or, as `{id, version}`,
-    // an entry of `evidenceVersions[id]` (version n is index n - 1).
+    ...about,
+    // Each turn's `request.messages` are indexes into `messages`.
     messages: tables.messages,
-    evidence: tables.evidence,
-    evidenceVersions: tables.evidenceVersions,
     turns: exported,
   });
+}
+
+/** One spreadsheet cell. A leading = + - @ would run as a formula in a spreadsheet. */
+function cell(value: unknown): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  const safe = /^[=+\-@\t\r]/.test(text) && typeof value !== 'number' ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+/** One row per question, to read a run in a spreadsheet. */
+export function exportTable(turns: Turn[]): string {
+  const header = ['question', 'mark', 'note', 'expected', 'status', 'why', 'why in words', 'worth a look', 'answer', 'records found', 'records used', 'seconds', 'dollars', 'data release', 'request id'];
+  const rows = turns.map((turn) => {
+    const story = readStory({ raw: turn.raw, failure: turn.failure });
+    return [
+      turn.question, turn.mark, turn.note, turn.expected, story.status || turn.status, story.why.label, story.why.text,
+      story.suspects.join(' '), brainBody(turn.raw)?.answer ?? turn.failure, story.found, story.used,
+      turn.latencyMs === undefined ? '' : Math.round(turn.latencyMs / 100) / 10, story.usd, story.release, turn.requestId,
+    ].map(cell).join(',');
+  });
+  return [header.join(','), ...rows].join('\n') + '\n';
+}
+
+/** The turns of an export or a saved run, to look at again. Null when the file is not one. */
+export function turnsFromExport(body: unknown, newId: () => string): Turn[] | null {
+  const file = body as { turns?: unknown; messages?: unknown } | null;
+  if (!file || !Array.isArray(file.turns) || !Array.isArray(file.messages)) return null;
+  const messages = file.messages as ChatMessageInput[];
+  const turns: Turn[] = [];
+  for (const item of file.turns as ReturnType<typeof exportTurn>[]) {
+    const sent = item?.request?.messages?.map((index) => messages[index]);
+    if (typeof item?.question !== 'string' || !sent?.length || sent.some((message) => !message)) return null;
+    const request = { ...item.request, messages: sent };
+    turns.push({
+      localId: newId(),
+      question: item.question,
+      request,
+      requestText: JSON.stringify(request),
+      // A question that was still waiting when the file was made never got its answer here.
+      status: item.status === 'ok' || item.status === 'declined' ? item.status : 'failed',
+      httpStatus: item.httpStatus,
+      raw: item.response,
+      requestId: item.requestId,
+      failure: item.failure ?? undefined,
+      startedAt: Date.parse(item.sentAt) || 0,
+      finishedAt: item.finishedAt ? Date.parse(item.finishedAt) : undefined,
+      latencyMs: item.timing?.totalMs ?? undefined,
+      bulk: true,
+      expected: item.expected ?? undefined,
+      mustNot: item.mustNot ?? undefined,
+      chat: item.chat ?? undefined,
+      mark: item.mark ?? undefined,
+      note: item.note ?? undefined,
+    });
+  }
+  return turns;
 }

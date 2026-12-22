@@ -123,16 +123,14 @@ test("verdicts: Dan's rule, 2 or more off out of 5 is flaky", () => {
 test('estimate: answers, dollars, minutes at the Brain\'s pace, loud over $1', () => {
   const laptop = estimateRepeat(44, 5, 'laptop-brain');
   assert.equal(laptop.answers, 220);
-  assert.equal(laptop.dollars.toFixed(2), '0.22');
-  assert.equal(laptop.minutes, 7);
+  assert.equal(laptop.dollars.toFixed(2), '0.88');
+  assert.equal(laptop.minutes, 5);
   assert.equal(laptop.loud, false);
-  assert.equal(estimateRepeat(60, 5, 'laptop-brain').loud, false);
   assert.equal(estimateRepeat(60, 20, 'laptop-brain').loud, true);
   assert.equal(estimateRepeat(10, 5, 'production-brain').atOnce, 2);
 });
 
-test('real spend comes from the metrics or v4 trace, in billionths of a dollar', () => {
-  assert.equal(spentDollars(reply('x', { raw: { metrics: { committedNusd: 3_500_000 } } })), 0.0035);
+test('real spend comes from the trace, in billionths of a dollar', () => {
   assert.equal(spentDollars(reply('x', { raw: { trace: { spent_nusd: 2_500_000 } } })), 0.0025);
   assert.equal(spentDollars(reply('x')), null);
 });
@@ -143,6 +141,8 @@ test('set files: a JSON list keeps ids and good replies; a text file is one per 
     { id: 'p-2', question: 'where is d' },
   ]);
   assert.deepEqual(readSetFile('practice.json', json)[0], { id: 'p-1', question: 'yo', goodReply: 'A hello.', mustNot: 'Facts.' });
+  // The steady ruler calls a good reply `expected`.
+  assert.equal(readSetFile('open-half.json', '[{"question":"yo","expected":"A hello."}]')[0].goodReply, 'A hello.');
   assert.deepEqual(readSetFile('turns.json', JSON.stringify([{ role: 'user' }])), []);
   assert.deepEqual(
     readSetFile('questions.txt', '# comment\n1. Who is Amruth Kumar?\n\n- "Where is D?"').map((q) => q.question),

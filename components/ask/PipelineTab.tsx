@@ -3,918 +3,611 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowRight,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleDashed,
   Clock,
   Database,
   ExternalLink,
   GitBranch,
-  Pause,
-  Play,
-  RotateCcw,
-  RotateCw,
-  ShieldAlert,
-  ShieldCheck,
+  Link2,
   XCircle,
 } from 'lucide-react';
 import { JsonViewer } from '@/components/JsonViewer';
-import type { InspectorTab } from '@/lib/inspector-tabs';
 import {
-  buildPlaygroundFlow,
-  explainDiagnosticReason,
+  PIPES,
+  explainReason,
+  firstStep,
   formatMs,
-  type PlaygroundStep,
-  type PublishDiagnostics,
-  type ShelfId,
+  storySteps,
+  type Check,
+  type Lookup,
+  type PipeId,
+  type RecordUse,
+  type Round,
   type StepState,
-  type StepTiming,
-  type ToolBranchLog,
-} from '@/lib/playground-flow';
+  type Story,
+  type StoryRecord,
+  type StoryStep,
+} from '@/lib/answer-story';
+import type { InspectorTab } from '@/lib/inspector-tabs';
+import { storyOf } from '@/lib/answer-list';
+import { plainPreview } from '@/lib/markdown-preview';
 import type { Turn } from './types';
+import { TONE_STYLE, WhyChip } from './WhyChip';
 
 const STATE_STYLE: Record<StepState, { border: string; badge: string; label: string }> = {
   done: {
     border: 'border-emerald-500/35 bg-emerald-500/[0.06]',
     badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-    label: 'Passed',
+    label: 'OK',
   },
   warning: {
     border: 'border-amber-500/40 bg-amber-500/[0.07]',
     badge: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-    label: 'Caution / Partial',
+    label: 'Look here',
   },
   failed: {
     border: 'border-red-500/50 bg-red-500/[0.08]',
     badge: 'border-red-500/45 bg-red-500/15 text-red-300',
-    label: 'Issue / Blocked',
+    label: 'Stopped here',
   },
   skipped: {
-    border: 'border-border/70 border-dashed bg-neutral-900/40 opacity-75',
+    border: 'border-border/70 border-dashed bg-neutral-900/40',
     badge: 'border-white/10 bg-white/5 text-muted-foreground',
-    label: 'Skipped',
+    label: 'Nothing to show',
   },
 };
 
-const TONE_PILL: Record<'ok' | 'warn' | 'bad' | 'neutral', string> = {
-  ok: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300',
-  warn: 'border-amber-500/35 bg-amber-500/10 text-amber-300',
-  bad: 'border-red-500/40 bg-red-500/15 text-red-300',
-  neutral: 'border-white/10 bg-white/[0.04] text-muted-foreground',
-};
-
-const SHELF_LABEL: Record<ShelfId, string> = {
-  entities: 'Entities',
-  graph: 'Graph',
-  documents: 'Documents',
-  rules: 'Rules',
-  schedules: 'Schedules',
+const USE_STYLE: Record<RecordUse, { label: string; pill: string; card: string }> = {
+  shown: {
+    label: 'Used',
+    pill: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    card: 'border-emerald-500/35 bg-emerald-500/[0.05]',
+  },
+  proof: {
+    label: 'Added as proof',
+    pill: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+    card: 'border-sky-500/35 bg-sky-500/[0.05]',
+  },
+  dropped: {
+    label: 'Picked, not shown',
+    pill: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+    card: 'border-amber-500/40 bg-amber-500/[0.06]',
+  },
+  unused: {
+    label: 'Not picked',
+    pill: 'border-white/10 bg-white/[0.04] text-muted-foreground',
+    card: 'border-border/70 bg-neutral-950/60',
+  },
 };
 
 function StateIcon({ state }: { state: StepState }) {
   if (state === 'failed') return <XCircle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />;
   if (state === 'warning') return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />;
-  if (state === 'skipped') return <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  if (state === 'skipped') return <CircleDashed className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
   return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />;
 }
 
-function FlowTrunkLine({ height = 'h-3' }: { height?: string }) {
-  return <div aria-hidden="true" className={`mx-auto w-px bg-border ${height}`} />;
-}
-
-function formatStepTiming(timing?: StepTiming, showZeroTools = false): string | null {
-  if (!timing || (timing.llmMs === undefined && timing.toolsMs === undefined)) return null;
-  const parts: string[] = [];
-  if (timing.llmMs !== undefined) parts.push(`LLM ${formatMs(timing.llmMs)}`);
-  if (timing.toolsMs !== undefined && (showZeroTools || timing.toolsMs > 0)) {
-    parts.push(`Tools ${formatMs(timing.toolsMs)}`);
-  }
-  return parts.length > 0 ? parts.join(' · ') : null;
-}
-
-function isSafeExternalUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url);
-}
-
-function parseSelectionJson(raw: string): { valid: true; data: unknown } | { valid: false } {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === 'object' && parsed !== null) {
-      return { valid: true, data: parsed };
-    }
-    return { valid: false };
-  } catch {
-    return { valid: false };
-  }
-}
-
-function FactCheckerVerdictCard({ diag }: { diag: PublishDiagnostics }) {
-  const [rawOpen, setRawOpen] = useState(false);
-  const parsedSelection = diag.rawSelection ? parseSelectionJson(diag.rawSelection) : null;
-  const isRejected = diag.verdict === 'rejected';
-
-  const summaryBadge =
-    diag.summaryStatus === 'kept'
-      ? { label: 'Kept', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' }
-      : diag.summaryStatus === 'dropped'
-        ? { label: 'Dropped', cls: 'border-amber-500/45 bg-amber-500/15 text-amber-300' }
-        : { label: 'None', cls: 'border-white/10 bg-white/[0.04] text-muted-foreground' };
-
+function Fact({ children, tone = '' }: { children: React.ReactNode; tone?: string }) {
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-background/80 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-          {isRejected ? (
-            <ShieldAlert className="h-4 w-4 text-red-400" aria-hidden="true" />
-          ) : (
-            <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          )}
-          <span>Fact-Checker Verdict</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {diag.outcome && (
-            <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-              {diag.outcome}
-            </span>
-          )}
-          <span
-            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-              isRejected
-                ? 'border-red-500/45 bg-red-500/15 text-red-300'
-                : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-            }`}
-          >
-            {isRejected ? 'Rejected' : 'Passed'}
-          </span>
-        </div>
-      </div>
-
-      {diag.rejectedReason && (
-        <div className="space-y-1 rounded-md border border-red-500/40 bg-red-500/10 p-2.5 text-xs text-red-200">
-          <div className="font-medium text-red-300">
-            {explainDiagnosticReason(diag.rejectedReason)}
-          </div>
-          <div className="break-all font-mono text-[11px] text-red-300/90">
-            code: {diag.rejectedReason}
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="rounded-md border border-border/70 bg-neutral-950/60 p-2">
-          <div className="text-[11px] text-muted-foreground">Summary Gate</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${summaryBadge.cls}`}>
-              {summaryBadge.label}
-            </span>
-            {diag.generalAdviceDropped && (
-              <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-200">
-                Advice dropped
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-md border border-border/70 bg-neutral-950/60 p-2">
-          <div className="text-[11px] text-muted-foreground">Used vs. Retrieved</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs font-semibold text-foreground">
-              {diag.selectedRefs.length} / {diag.retrievedCount} refs
-            </span>
-            {diag.selectedRefs.length > 0 && (
-              <span className="font-mono text-[11px] text-emerald-300">
-                ({diag.selectedRefs.join(', ')})
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {diag.summaryStatus === 'dropped' && (
-        <div className="space-y-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-100">
-          {diag.summaryDropReason && (
-            <div>
-              <div className="font-medium text-amber-200">
-                {explainDiagnosticReason(diag.summaryDropReason)}
-              </div>
-              <div className="break-all font-mono text-[11px] text-amber-300/90">
-                reason: {diag.summaryDropReason}
-              </div>
-            </div>
-          )}
-          {diag.summaryText && (
-            <blockquote className="break-words border-l-2 border-amber-400/60 pl-2.5 text-[11px] italic text-amber-100/90">
-              “{diag.summaryText}”
-            </blockquote>
-          )}
-        </div>
-      )}
-
-      {diag.warnings.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {diag.warnings.map((w) => (
-            <span
-              key={w}
-              className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200"
-            >
-              {w}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {diag.rawSelection && parsedSelection && (
-        parsedSelection.valid ? (
-          <JsonViewer
-            data={parsedSelection.data}
-            title="AI Final Selection"
-            initialExpanded={false}
-            className="rounded-md border border-border/80"
-          />
-        ) : (
-          <div className="overflow-hidden rounded-md border border-border/80 bg-neutral-950/70">
-            <button
-              type="button"
-              onClick={() => setRawOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-neutral-300 hover:bg-white/[0.03]"
-            >
-              <span>AI Final Selection (raw text)</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-normal text-neutral-400">
-                {rawOpen ? 'Hide' : 'View'}
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${rawOpen ? 'rotate-180 text-sky-400' : ''}`}
-                  aria-hidden="true"
-                />
-              </span>
-            </button>
-            {rawOpen && (
-              <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words border-t border-white/5 bg-black/80 p-3 font-mono text-xs leading-relaxed text-red-200">
-                {diag.rawSelection}
-              </pre>
-            )}
-          </div>
-        )
-      )}
-    </div>
+    <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] ${tone || 'border-white/10 bg-white/[0.04] text-muted-foreground'}`}>
+      {children}
+    </span>
   );
 }
 
+function roundTime(round: Round | undefined): string {
+  if (!round || round.aiMs === undefined) return '';
+  return `AI ${formatMs(round.aiMs)}${round.lookups.length ? ` · lookups ${formatMs(round.toolsMs)}` : ''}`;
+}
+
 /**
- * Interactive top-to-bottom knowledge tree & step-by-step debugger for any turn in Ask & Inspect.
- * Shows Step 0 (Student Question), shelf hits, parallel branch previews (`USED` vs. `IGNORED`),
- * retry loops, per-step LLM/tool timings, and the Fact-Checker Verdict.
+ * How the Brain got to this answer, top to bottom, from the trace it sent. Click a step to see what
+ * went in and what came out. A part the Brain did not send is called missing, never filled in.
  */
 export function PipelineTab({
   turn,
-  tabs,
   onOpen,
   wide = false,
 }: {
   turn: Turn;
-  tabs: InspectorTab[];
   onOpen: (tab: InspectorTab) => void;
   wide?: boolean;
 }) {
-  const flow = useMemo(
-    () =>
-      buildPlaygroundFlow({
-        question: turn.question,
-        raw: turn.raw,
-        latencyMs: turn.latencyMs,
-        failed: turn.status === 'failed',
-        failure: turn.failure,
-      }),
-    [turn]
-  );
+  const story = storyOf(turn);
+  const steps = useMemo(() => storySteps(story), [story]);
+  const [active, setActive] = useState(() => firstStep(steps));
+  const [lookup, setLookup] = useState<number | null>(null);
 
-  const [activeStep, setActiveStep] = useState(
-    () => flow.firstIssueStep ?? Math.max(0, flow.steps.length - 1)
-  );
-  const [selectedBranchIdx, setSelectedBranchIdx] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
-
-  // Reset active step to the first issue (or final step) when switching or completing turns.
+  // Another turn, or this turn's reply, opens at the step worth reading first.
   useEffect(() => {
-    setPlaying(false);
-    setSelectedBranchIdx(null);
-    setActiveStep(flow.firstIssueStep ?? Math.max(0, flow.steps.length - 1));
-  }, [turn.localId, flow.firstIssueStep, flow.steps.length]);
-
-  useEffect(() => {
-    if (!playing || flow.steps.length === 0) return;
-    const timer = window.setTimeout(() => {
-      setSelectedBranchIdx(null);
-      setActiveStep((prev) => {
-        if (prev + 1 >= flow.steps.length) {
-          setPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 1350);
-    return () => window.clearTimeout(timer);
-  }, [playing, activeStep, flow.steps.length]);
+    setLookup(null);
+    setActive(firstStep(steps));
+  }, [turn.localId, steps]);
 
   if (turn.status === 'pending') {
-    return (
-      <p className="px-5 py-4 text-xs text-muted-foreground">
-        The pipeline stages arrive with the response.
-      </p>
-    );
+    return <p className="px-5 py-4 text-xs text-muted-foreground">The steps arrive with the answer.</p>;
   }
 
-  const jumpToStep = (stepNumber: number, branchIdx: number | null = null) => {
-    setPlaying(false);
-    setActiveStep(stepNumber);
-    setSelectedBranchIdx(branchIdx);
+  const index = Math.min(active, steps.length - 1);
+  const step = steps[index];
+  const go = (next: number, lookupIndex: number | null = null) => {
+    setActive(Math.max(0, Math.min(steps.length - 1, next)));
+    setLookup(lookupIndex);
   };
-
-  const jumpToShelf = (shelfId: ShelfId) => {
-    const match = flow.steps.find((s) => s.shelvesHit?.includes(shelfId));
-    if (match) {
-      const branch = match.branches?.find(
-        (b) => b.shelf === shelfId || b.secondaryShelves.includes(shelfId)
-      );
-      jumpToStep(match.stepNumber, branch?.index ?? null);
-    }
+  const openPipe = (pipe: PipeId) => {
+    const at = steps.findIndex((item) => item.kind === 'round' && item.round?.lookups.some((call) => call.pipe === pipe));
+    if (at >= 0) go(at, steps[at].round?.lookups.find((call) => call.pipe === pipe)?.index ?? null);
   };
-
-  const clampedStep = Math.min(activeStep, Math.max(0, flow.steps.length - 1));
-  const currentStep: PlaygroundStep | undefined = flow.steps[clampedStep];
-  const activeBranch: ToolBranchLog | undefined =
-    currentStep?.branches && selectedBranchIdx !== null
-      ? currentStep.branches.find((b) => b.index === selectedBranchIdx) ?? currentStep.branches[0]
-      : currentStep?.branches?.[0];
-  const priorMessages = Math.max(0, turn.request.messages.length - 1);
 
   return (
     <div className="space-y-4 p-4">
-      {/* Turn Telemetry Header Strip + Step Playback Controls */}
-      <section className="space-y-2.5 rounded-xl border border-border bg-neutral-900/60 p-3">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-          <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono">
-            Release: {flow.releaseVersion}
-          </span>
-          {flow.model && (
-            <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono">
-              {flow.model}
-            </span>
-          )}
-          {flow.brainTotalMs !== undefined && (
-            <span className="inline-flex items-center gap-1 rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-sky-300">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              Brain {formatMs(flow.brainTotalMs)}
-            </span>
-          )}
-          {flow.spentUsd !== undefined && (
-            <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono">
-              ${flow.spentUsd.toFixed(4)}
-            </span>
-          )}
-          {priorMessages > 0 && (
-            <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-sky-200">
-              Follow-up · {priorMessages} prior {priorMessages === 1 ? 'msg' : 'msgs'}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => jumpToStep(Math.max(0, clampedStep - 1))}
-              disabled={clampedStep === 0}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Previous
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={playing}
-              onClick={() => {
-                if (playing) {
-                  setPlaying(false);
-                } else {
-                  if (clampedStep >= flow.steps.length - 1) setActiveStep(0);
-                  setPlaying(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1 text-xs font-semibold text-neutral-950 transition-opacity hover:opacity-90"
-            >
-              {playing ? (
-                <>
-                  <Pause className="h-3 w-3" aria-hidden="true" />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play className="h-3 w-3" aria-hidden="true" />
-                  Play
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => jumpToStep(Math.min(flow.steps.length - 1, clampedStep + 1))}
-              disabled={clampedStep >= flow.steps.length - 1}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => jumpToStep(0)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              Reset
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {flow.firstIssueStep !== undefined && (
-              <button
-                type="button"
-                onClick={() => jumpToStep(flow.firstIssueStep ?? 0)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25"
-              >
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                Jump to issue (Step {flow.firstIssueStep})
-              </button>
-            )}
-            <span className="rounded-md border border-white/10 bg-background px-2 py-1 font-mono text-xs text-foreground">
-              Step {clampedStep} of {flow.steps.length - 1}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content: 2 Columns when Expanded Wide, Stacked cleanly in Split Drawer */}
+      <WhyCard story={story} />
       <div className={wide ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'space-y-4'}>
-        {/* TOP-TO-BOTTOM TREE PIPELINE */}
-        <section
-          className={`rounded-xl border border-border bg-neutral-900/50 p-3.5 sm:p-4 ${
-            wide ? 'lg:col-span-7' : ''
-          }`}
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+        <section className={`rounded-xl border border-border bg-neutral-900/50 p-3.5 ${wide ? 'lg:col-span-5' : ''}`}>
+          <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-2">
             <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-foreground">
               <GitBranch className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-              Top-to-Bottom Tree Pipeline
+              Step by step
             </h2>
-            <span className="text-[11px] text-muted-foreground">
-              Click any box or shelf to inspect
+            <span className="flex items-center gap-1.5">
+              <StepButton title="Previous step" disabled={index === 0} onClick={() => go(index - 1)}>
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </StepButton>
+              <StepButton title="Next step" disabled={index >= steps.length - 1} onClick={() => go(index + 1)}>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </StepButton>
             </span>
           </div>
 
-          {/* Knowledge Shelf Foundation */}
-          <div className="flex flex-col items-center">
-            <div className="rounded-lg border border-border bg-background px-3 py-1 text-[11px] font-medium text-foreground">
-              Official Campus Sources → Collection &amp; Verification
-            </div>
-            <FlowTrunkLine height="h-2.5" />
-            <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-1 text-[11px] font-medium text-foreground">
-              <Database className="h-3 w-3 text-sky-300" aria-hidden="true" />
-              <span>Versioned Campus Knowledge</span>
-              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
-                {flow.releaseVersion}
-              </span>
-            </div>
+          <Pipes story={story} active={step.round} onOpen={openPipe} />
 
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 500 24"
-              preserveAspectRatio="none"
-              className="hidden h-6 w-full text-border sm:block"
-            >
-              <path
-                d="M250 0 V12 M50 12 H450 M50 12 V24 M150 12 V24 M250 12 V24 M350 12 V24 M450 12 V24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
-            <div className="h-2.5 w-px bg-border sm:hidden" aria-hidden="true" />
-
-            {/* 5 Knowledge Shelves */}
-            <div className="grid w-full grid-cols-2 gap-1.5 sm:grid-cols-5">
-              {flow.shelves.map((shelf) => {
-                const isHitInActiveStep = currentStep?.shelvesHit?.includes(shelf.id);
-                return (
-                  <button
-                    key={shelf.id}
-                    type="button"
-                    disabled={!shelf.active}
-                    onClick={() => jumpToShelf(shelf.id)}
-                    title={shelf.note || shelf.label}
-                    className={`rounded-lg border px-2 py-1.5 text-center transition-all ${
-                      isHitInActiveStep
-                        ? 'border-sky-400 bg-sky-500/20 text-foreground ring-1 ring-sky-400/50'
-                        : shelf.active
-                          ? 'border-emerald-500/45 bg-emerald-500/10 text-foreground hover:border-sky-400'
-                          : 'border-border/70 bg-background/50 text-muted-foreground opacity-65'
-                    } ${shelf.active ? 'cursor-pointer' : 'cursor-default'}`}
-                  >
-                    <div className="text-[11px] font-semibold">{shelf.label}</div>
-                    <div className="mt-0.5 font-mono text-[10px]">
-                      {shelf.active ? `${shelf.count} ${shelf.count === 1 ? 'hit' : 'hits'}` : 'idle'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 500 24"
-              preserveAspectRatio="none"
-              className="hidden h-6 w-full text-border sm:block"
-            >
-              <path
-                d="M50 0 V12 M150 0 V12 M250 0 V12 M350 0 V12 M450 0 V12 M50 12 H450 M250 12 V24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
-            <div className="h-2.5 w-px bg-border sm:hidden" aria-hidden="true" />
-          </div>
-
-          {/* Step 0 -> Final Step Spine */}
-          <div className="flex flex-col items-center space-y-1.5">
-            {flow.steps.map((step, idx) => {
-              const isSelected = clampedStep === step.stepNumber;
-              const style = STATE_STYLE[step.state];
-              const isPrevLoop =
-                step.kind === 'retrieval' && step.round !== undefined && step.round > 1;
-              const evalLooped =
-                step.kind === 'evaluate' && step.subtitle.includes('Looping back');
-              const isLast = idx === flow.steps.length - 1;
-              const timingLabel = formatStepTiming(step.stepTiming, step.kind === 'retrieval');
-
-              return (
-                <div key={step.id} className="flex w-full flex-col items-center">
-                  {idx > 0 && (
-                    <div className="flex items-center gap-2 py-0.5 text-[11px] text-muted-foreground">
-                      <span className="h-3 w-px bg-border" aria-hidden="true" />
-                      {isPrevLoop && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-200">
-                          <RotateCw className="h-3 w-3" aria-hidden="true" />
-                          Bounded retry loop → Round {step.round}
-                        </span>
-                      )}
-                      {isLast && <ArrowDown className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />}
-                    </div>
-                  )}
-
-                  <div className="relative w-full">
-                    <button
-                      type="button"
-                      aria-current={isSelected ? 'step' : undefined}
-                      onClick={() => jumpToStep(step.stepNumber)}
-                      className={`w-full rounded-xl border p-2.5 text-left transition-all ${
-                        isSelected
-                          ? 'border-sky-400 bg-sky-500/10 ring-2 ring-sky-400/40'
-                          : `${style.border} hover:border-sky-400/60`
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
-                              isSelected
-                                ? 'bg-sky-400 text-neutral-950'
-                                : 'border border-border bg-background text-muted-foreground'
-                            }`}
-                          >
-                            Step {step.stepNumber}
-                          </span>
-                          <span className="truncate text-xs font-semibold text-foreground">
-                            {step.title}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <StateIcon state={step.state} />
-                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${style.badge}`}>
-                            {style.label}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-muted-foreground">{step.subtitle}</p>
-                        {timingLabel && (
-                          <span className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            <Clock className="h-2.5 w-2.5 text-sky-300/80" aria-hidden="true" />
-                            {timingLabel}
-                          </span>
-                        )}
-                      </div>
-
-                      {flow.safetyFastLane && step.kind === 'question' && (
-                        <div className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-red-500/40 bg-red-500/10 px-2 py-0.5 text-[11px] text-red-200">
-                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                          Safety Fast Lane activated
-                        </div>
-                      )}
-                    </button>
-
-                    {evalLooped && (
-                      <div
-                        aria-hidden="true"
-                        className="mt-1 flex items-center justify-end gap-1.5 pr-2 text-[11px] text-amber-300"
-                      >
-                        <RotateCw className="h-3 w-3" />
-                        <span>Needed more evidence — looped into next round</span>
-                      </div>
-                    )}
-
-                    {step.branches && step.branches.length > 0 && (
-                      <div className="mt-1.5 border-l-2 border-border pl-2.5">
-                        <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                          Parallel branches ({step.branches.length})
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {step.branches.map((branch) => {
-                            const bSelected = isSelected && selectedBranchIdx === branch.index;
-                            const bTone =
-                              branch.status === 'error'
-                                ? 'border-red-500/50 bg-red-500/15 text-red-200'
-                                : branch.truncated || branch.refs.length === 0
-                                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                                  : 'border-border bg-background text-foreground';
-                            return (
-                              <button
-                                key={branch.index}
-                                type="button"
-                                onClick={() => jumpToStep(step.stepNumber, branch.index)}
-                                className={`rounded-lg border px-2 py-1 text-left font-mono text-[11px] transition-colors ${
-                                  bSelected
-                                    ? 'border-sky-400 bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/50'
-                                    : bTone
-                                } hover:border-sky-400`}
-                              >
-                                <span>{branch.summary}</span>
-                                <span className="ml-1.5 opacity-75">[{SHELF_LABEL[branch.shelf]}]</span>
-                                {branch.durationMs !== undefined && (
-                                  <span className="ml-1.5 rounded bg-white/10 px-1 py-0.5 text-[10px] text-sky-300">
-                                    {formatMs(branch.durationMs)}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ol className="mt-1">
+            {steps.map((item, at) => (
+              <li key={item.id}>
+                <div aria-hidden="true" className="mx-auto h-2.5 w-px bg-border" />
+                <StepCard
+                  step={item}
+                  number={at + 1}
+                  selected={at === index}
+                  openLookup={at === index ? lookup : null}
+                  onOpen={(lookupIndex) => go(at, lookupIndex)}
+                />
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {/* STEP INSPECTOR */}
-        <aside className={wide ? 'space-y-4 lg:col-span-5' : 'space-y-4'}>
-          <div
-            aria-live="polite"
-            className="space-y-4 rounded-xl border border-border bg-neutral-900/60 p-4"
-          >
-            {currentStep && (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                  <div>
-                    <div className="font-mono text-xs text-sky-300">
-                      Step {currentStep.stepNumber} of {flow.steps.length - 1}
-                    </div>
-                    <h3 className="text-sm font-semibold text-foreground">{currentStep.title}</h3>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(() => {
-                      const timingLabel = formatStepTiming(
-                        currentStep.stepTiming,
-                        currentStep.kind === 'retrieval'
-                      );
-                      if (!timingLabel) return null;
-                      return (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                          <Clock className="h-3 w-3 text-sky-300/80" aria-hidden="true" />
-                          {timingLabel}
-                        </span>
-                      );
-                    })()}
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATE_STYLE[currentStep.state].badge}`}
-                    >
-                      {STATE_STYLE[currentStep.state].label}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Plain-English Narration */}
-                <p className="text-xs leading-relaxed text-foreground sm:text-sm">
-                  {currentStep.plainEnglish}
-                </p>
-
-                {/* Bug Hint Alert */}
-                {currentStep.bugHint && (
-                  <div
-                    className={`rounded-lg border p-3 text-xs leading-relaxed ${
-                      currentStep.state === 'warning'
-                        ? 'border-amber-500/45 bg-amber-500/10 text-amber-100'
-                        : 'border-red-500/45 bg-red-500/10 text-red-200'
-                    }`}
-                  >
-                    <div
-                      className={`mb-1 flex items-center gap-1.5 font-semibold ${
-                        currentStep.state === 'warning' ? 'text-amber-300' : 'text-red-300'
-                      }`}
-                    >
-                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {currentStep.state === 'warning'
-                        ? 'Caution / Grounding Gap Detected'
-                        : 'Possible Bug / Bottleneck Detected'}
-                    </div>
-                    <p>{currentStep.bugHint}</p>
-                  </div>
-                )}
-
-                {/* Fact-Checker Verdict Card (Complete & Applicable?) */}
-                {currentStep.kind === 'complete' && currentStep.publishDiag && (
-                  <FactCheckerVerdictCard
-                    key={`${turn.localId}-${flow.releaseVersion}-${flow.status}`}
-                    diag={currentStep.publishDiag}
-                  />
-                )}
-
-                {/* Selected Branch Log & Retrieved Evidence Previews (Adaptive Retrieval) */}
-                {currentStep.branches && currentStep.branches.length > 0 && activeBranch && (
-                  <div className="space-y-2.5 rounded-lg border border-border bg-background/80 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-foreground">
-                        Selected Branch Log ({SHELF_LABEL[activeBranch.shelf]})
-                      </span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {activeBranch.refs.length} refs · {activeBranch.status}
-                        {activeBranch.durationMs !== undefined ? ` · ${formatMs(activeBranch.durationMs)}` : ''}
-                        {activeBranch.truncated ? ' · truncated' : ''}
-                      </span>
-                    </div>
-                    <div className="break-words font-mono text-xs text-sky-300">
-                      {activeBranch.summary}
-                    </div>
-                    {activeBranch.error && (
-                      <div className="rounded border border-red-500/40 bg-red-500/10 px-2 py-1 font-mono text-xs text-red-200">
-                        error: {activeBranch.error}
-                      </div>
-                    )}
-                    <div className="flex flex-wrap gap-1.5 text-[11px]">
-                      {activeBranch.refs.length > 0 && (
-                        <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-emerald-300">
-                          refs: {activeBranch.refs.join(', ')}
-                        </span>
-                      )}
-                      {activeBranch.need !== undefined && (
-                        <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-muted-foreground">
-                          need #{activeBranch.need}
-                        </span>
-                      )}
-                      {activeBranch.chars !== undefined && (
-                        <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-muted-foreground">
-                          {activeBranch.chars.toLocaleString()} chars
-                        </span>
-                      )}
-                      {activeBranch.durationMs !== undefined && (
-                        <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-sky-300">
-                          {formatMs(activeBranch.durationMs)}
-                        </span>
-                      )}
-                    </div>
-
-                    {(activeBranch.previews?.length ?? 0) > 0 && (
-                      <div className="space-y-2 border-t border-border/70 pt-2.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          Retrieved Evidence Records ({activeBranch.previews.length})
-                        </div>
-                        <div className="space-y-2">
-                          {activeBranch.previews.map((preview, pIdx) => (
-                            <div
-                              key={`${preview.ref}-${pIdx}`}
-                              className={`rounded-md border p-2.5 text-xs ${
-                                preview.used
-                                  ? 'border-emerald-500/35 bg-emerald-500/[0.05]'
-                                  : 'border-border/70 bg-neutral-950/60 opacity-85'
-                              }`}
-                            >
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
-                                  {preview.ref}
-                                </span>
-                                <span
-                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                                    preview.used
-                                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                                      : 'border-white/10 bg-white/[0.04] text-muted-foreground'
-                                  }`}
-                                >
-                                  {preview.used ? 'USED' : 'IGNORED'}
-                                </span>
-                                <span className="rounded border border-sky-500/25 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
-                                  {preview.kind}
-                                </span>
-                              </div>
-
-                              {isSafeExternalUrl(preview.url) ? (
-                                <a
-                                  href={preview.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-1.5 inline-flex items-center gap-1 break-words text-xs font-medium text-sky-300 hover:underline"
-                                >
-                                  <span>{preview.title}</span>
-                                  <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                </a>
-                              ) : (
-                                <div className="mt-1.5 break-words text-xs font-medium text-foreground">
-                                  {preview.title}
-                                </div>
-                              )}
-
-                              {preview.snippet && (
-                                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                                  {preview.snippet}
-                                </p>
-                              )}
-
-                              {preview.warning && (
-                                <div className="mt-1.5 flex items-start gap-1.5 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200">
-                                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
-                                  <span>{preview.warning}</span>
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Link to Answer tab on final step */}
-                {currentStep.kind === 'answer' && tabs.includes('answer') && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => onOpen('answer')}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-500/20"
-                    >
-                      <span>View full answer &amp; citations</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-
-                {/* System Telemetry Pills */}
-                {currentStep.logs.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      System Log
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {currentStep.logs.map((item) => (
-                        <span
-                          key={item.label}
-                          className={`rounded-md border px-2 py-1 text-xs ${TONE_PILL[item.tone ?? 'neutral']}`}
-                        >
-                          <span className="opacity-75">{item.label}:</span>{' '}
-                          <span className="font-mono font-medium">{item.value}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Collapsible Raw Slice */}
-                {currentStep.rawSlice !== undefined && (
-                  <JsonViewer
-                    data={currentStep.rawSlice}
-                    title="Step raw telemetry JSON"
-                    initialExpanded={false}
-                  />
-                )}
-              </>
-            )}
+        <aside aria-live="polite" className={`space-y-4 rounded-xl border border-border bg-neutral-900/60 p-4 ${wide ? 'lg:col-span-7' : ''}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+            <div>
+              <div className="font-mono text-xs text-sky-300">Step {index + 1} of {steps.length}</div>
+              <h3 className="text-sm font-semibold text-foreground">{step.title}</h3>
+            </div>
+            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STATE_STYLE[step.state].badge}`}>
+              {STATE_STYLE[step.state].label}
+            </span>
           </div>
+          <p className="text-sm leading-relaxed text-foreground">{step.text}</p>
+          <StepDetail step={step} story={story} turn={turn} lookup={lookup} onOpen={onOpen} />
         </aside>
       </div>
     </div>
   );
+}
+
+/** The verdict on one line, with everything that may explain a wrong answer below it. */
+function WhyCard({ story }: { story: Story }) {
+  const { release, model, aiCalls, brainMs, usd, found, used, detail } = story;
+  return (
+    <section className="space-y-2.5 rounded-xl border border-border bg-neutral-900/60 p-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-xs font-semibold text-foreground">Why it came out this way</h2>
+        <WhyChip why={story.why} />
+      </div>
+      <p className="text-sm leading-relaxed text-foreground">{story.why.text}</p>
+      {story.suspects.length > 0 && (
+        <div className={`rounded-lg border p-2.5 text-xs leading-relaxed ${TONE_STYLE.caution}`}>
+          <p className="font-semibold">Worth a look if the answer is wrong</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-100/90">
+            {story.suspects.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {detail === 'full' && <Fact tone={used > 0 ? TONE_STYLE.good : ''}>{used} of {found} records used</Fact>}
+        {aiCalls !== undefined && <Fact>{aiCalls} AI {aiCalls === 1 ? 'call' : 'calls'}</Fact>}
+        {brainMs !== undefined && <Fact><Clock className="h-3 w-3" aria-hidden="true" />{formatMs(brainMs)} in the Brain</Fact>}
+        {usd !== undefined && <Fact>${usd.toFixed(4)}</Fact>}
+        {release && <Fact><Database className="h-3 w-3" aria-hidden="true" />data {release}</Fact>}
+        {model && <Fact>{model}</Fact>}
+      </div>
+    </section>
+  );
+}
+
+/** The four places an answer can come from, and how often this one opened each. */
+function Pipes({ story, active, onOpen }: { story: Story; active?: Round; onOpen: (pipe: PipeId) => void }) {
+  const lookups = story.rounds.flatMap((round) => round.lookups);
+  return (
+    <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+      {PIPES.map((pipe) => {
+        const calls = lookups.filter((call) => call.pipe === pipe.id);
+        const records = calls.flatMap((call) => call.records);
+        const used = records.filter((item) => item.use === 'shown' || item.use === 'proof').length;
+        const general = pipe.id === 'general' && story.check?.published === true && story.check.kind === 'general_answer';
+        const on = calls.length > 0 || general;
+        const highlighted = active?.lookups.some((call) => call.pipe === pipe.id);
+        return (
+          <button
+            key={pipe.id}
+            type="button"
+            disabled={calls.length === 0}
+            onClick={() => onOpen(pipe.id)}
+            title={pipe.holds}
+            className={`rounded-lg border px-2 py-1.5 text-center transition-colors ${
+              highlighted
+                ? 'border-sky-400 bg-sky-500/20'
+                : on ? 'border-emerald-500/45 bg-emerald-500/10' : 'border-border/70 bg-background/50 opacity-60'
+            } ${calls.length ? 'hover:border-sky-400' : 'cursor-default'}`}
+          >
+            <span className="block text-[11px] font-semibold text-foreground">{pipe.label}</span>
+            <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
+              {calls.length
+                ? `${calls.length} ${calls.length === 1 ? 'lookup' : 'lookups'}${story.detail === 'full' ? ` · ${used}/${records.length} used` : ''}`
+                : general ? 'answered here' : 'not opened'}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function StepCard({
+  step,
+  number,
+  selected,
+  openLookup,
+  onOpen,
+}: {
+  step: StoryStep;
+  number: number;
+  selected: boolean;
+  openLookup: number | null;
+  onOpen: (lookup: number | null) => void;
+}) {
+  const time = roundTime(step.round);
+  return (
+    <div className={`rounded-xl border p-2.5 ${selected ? 'border-sky-400 bg-sky-500/10 ring-2 ring-sky-400/30' : STATE_STYLE[step.state].border}`}>
+      <button type="button" aria-current={selected ? 'step' : undefined} onClick={() => onOpen(null)} className="w-full text-left">
+        <span className="flex items-center gap-2">
+          <span className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{number}</span>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">{step.title}</span>
+          <StateIcon state={step.state} />
+        </span>
+        <span className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+          <span>{step.subtitle}</span>
+          {time && <span className="font-mono text-[10px]">{time}</span>}
+        </span>
+      </button>
+      {step.kind === 'round' && step.round && (
+        <div className="mt-2 flex flex-col gap-1.5">
+          {step.round.lookups.map((call) => (
+            <button
+              key={call.index}
+              type="button"
+              onClick={() => onOpen(call.index)}
+              className={`flex items-center justify-between gap-2 rounded-lg border px-2 py-1 text-left text-[11px] transition-colors hover:border-sky-400 ${
+                openLookup === call.index
+                  ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                  : call.status === 'error' || call.status === 'unfinished'
+                    ? 'border-red-500/50 bg-red-500/10 text-red-200'
+                    : call.status === 'ok' && call.records.length === 0
+                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                      : 'border-border bg-background text-foreground'
+              }`}
+            >
+              <span className="min-w-0 truncate">{call.label}</span>
+              <span className="shrink-0 font-mono text-[10px] opacity-75">{lookupResult(call)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function lookupResult(call: Lookup): string {
+  if (call.status === 'error') return 'failed';
+  if (call.status === 'unfinished') return 'not finished';
+  if (call.status === 'unknown') return call.tool;
+  const used = call.records.filter((item) => item.use === 'shown' || item.use === 'proof').length;
+  return `${call.records.length} found · ${used} used`;
+}
+
+function StepDetail({
+  step,
+  story,
+  turn,
+  lookup,
+  onOpen,
+}: {
+  step: StoryStep;
+  story: Story;
+  turn: Turn;
+  lookup: number | null;
+  onOpen: (tab: InspectorTab) => void;
+}) {
+  if (step.kind === 'question') return <Memory turn={turn} />;
+  if (step.kind === 'round') {
+    const calls = step.round?.lookups ?? [];
+    const shown = calls.filter((call) => lookup === null || call.index === lookup);
+    return (
+      <div className="space-y-4">
+        {shown.map((call) => <LookupDetail key={call.index} call={call} />)}
+      </div>
+    );
+  }
+  if (step.kind === 'reply') return <ReplyDetail story={story} round={step.round} />;
+  if (step.kind === 'check') return story.check ? <CheckDetail check={story.check} /> : null;
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen('answer')}
+      className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-500/20"
+    >
+      Open the answer
+    </button>
+  );
+}
+
+/** The question, and the part of the chat that the AI was given with it. */
+function Memory({ turn }: { turn: Turn }) {
+  const earlier = turn.request.messages.slice(0, -1);
+  const [open, setOpen] = useState(false);
+  const shown = open ? earlier : earlier.slice(-4);
+  const left = turn.request.omittedMessages ?? 0;
+  return (
+    <div className="space-y-3">
+      <blockquote className="border-l-2 border-sky-400/60 pl-3 text-sm text-foreground">{turn.question}</blockquote>
+      {earlier.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Sent with no earlier messages, so the AI remembers nothing of a chat here.</p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-foreground">
+            What the AI was given to remember: {earlier.length} earlier {earlier.length === 1 ? 'message' : 'messages'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            To see if it understood a word like “it” or “that place”, read the words it searched for in round 1.
+            {left > 0 && ` ${left} older ${left === 1 ? 'message was' : 'messages were'} left out, because a chat can only be so long.`}
+          </p>
+          {earlier.length > shown.length && (
+            <button type="button" onClick={() => setOpen(true)} className="text-xs text-sky-300 hover:underline">
+              Show the {earlier.length - shown.length} before these
+            </button>
+          )}
+          <ol className="space-y-1.5">
+            {shown.map((message, at) => (
+              <li
+                key={at}
+                className={`rounded-md border px-2.5 py-1.5 text-xs leading-relaxed ${
+                  message.role === 'user' ? 'border-sky-500/30 bg-sky-500/[0.06] text-foreground' : 'border-border bg-background/60 text-muted-foreground'
+                }`}
+              >
+                <span className="font-semibold">{message.role === 'user' ? 'Student' : 'RockyGPT'}: </span>
+                <span className="line-clamp-4 whitespace-pre-line break-words">{plainPreview(message.content)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LookupDetail({ call }: { call: Lookup }) {
+  const [raw, setRaw] = useState(false);
+  const pipe = PIPES.find((item) => item.id === call.pipe);
+  return (
+    <div className="space-y-2.5 rounded-lg border border-border bg-background/80 p-3">
+      <div>
+        <p className="break-words text-xs font-semibold text-foreground">{call.label}</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <Fact>{call.tool}</Fact>
+          <Fact>{pipe?.label}</Fact>
+          {call.status === 'ok' && <Fact>{call.records.length} found</Fact>}
+          {call.ms !== undefined && <Fact>{formatMs(call.ms)}</Fact>}
+          {call.chars !== undefined && <Fact>{call.chars.toLocaleString()} letters</Fact>}
+          {call.truncated && <Fact tone={TONE_STYLE.caution}>cut short</Fact>}
+        </div>
+      </div>
+      {call.status === 'error' && (
+        <p className={`rounded border px-2 py-1 text-xs ${TONE_STYLE.bad}`}>{call.error ?? 'It failed and gave no reason.'}</p>
+      )}
+      {call.status === 'unfinished' && (
+        <p className={`rounded border px-2 py-1 text-xs ${TONE_STYLE.bad}`}>The answer ran out of time before this lookup was done.</p>
+      )}
+      {call.status === 'unknown' && (
+        <p className="text-xs text-muted-foreground">This Brain did not send what came back.</p>
+      )}
+      {call.status === 'ok' && call.records.length === 0 && (
+        <p className={`rounded border px-2 py-1 text-xs ${TONE_STYLE.caution}`}>
+          Nothing came back. The campus data does not have it, or these were the wrong words.
+        </p>
+      )}
+      {call.records.map((item, at) => <RecordCard key={`${item.ref}-${at}`} item={item} />)}
+      <JsonViewer data={call.args} title="What the AI asked for" initialExpanded={false} className="rounded-md border border-border/80" />
+      {call.output && (
+        <div>
+          <button type="button" onClick={() => setRaw((open) => !open)} className="text-xs text-sky-300 hover:underline">
+            {raw ? 'Hide' : 'Show'} everything the AI read from this lookup
+          </button>
+          {raw && (
+            <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/80 bg-black/60 p-3 font-mono text-[11px] leading-5 text-foreground">
+              {prettyJson(call.output)}
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RecordCard({ item }: { item: StoryRecord }) {
+  const [open, setOpen] = useState(false);
+  const style = USE_STYLE[item.use];
+  const long = item.text.length > 220;
+  return (
+    <div className={`rounded-md border p-2.5 text-xs ${style.card}`}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">{item.ref}</span>
+        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${style.pill}`}>{style.label}</span>
+        <span className="text-[11px] text-muted-foreground">{item.kind}</span>
+      </div>
+      <p className="mt-1.5 break-words font-medium text-foreground">
+        {/^https?:\/\//i.test(item.url) ? (
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 hover:underline">
+            {item.title} <ExternalLink className="inline h-3 w-3" aria-hidden="true" />
+          </a>
+        ) : item.title}
+        {item.heading && item.heading !== item.title && <span className="text-muted-foreground"> · {item.heading}</span>}
+      </p>
+      {item.text && (
+        <p className="mt-1 whitespace-pre-line break-words leading-relaxed text-muted-foreground">
+          {open || !long ? item.text : `${item.text.slice(0, 220).trimEnd()}…`}{' '}
+          {long && (
+            <button type="button" onClick={() => setOpen((value) => !value)} className="text-sky-300 hover:underline">
+              {open ? 'less' : 'more'}
+            </button>
+          )}
+        </p>
+      )}
+      {item.links.length > 0 && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+          <Link2 className="h-3 w-3 text-sky-300" aria-hidden="true" />
+          {item.links.map((link) => (
+            <span key={link} className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5">{link.replaceAll('_', ' ')}</span>
+          ))}
+        </p>
+      )}
+      {item.reason && <p className="mt-1.5 text-amber-200">{explainReason(item.reason)}</p>}
+      {!item.usable && <p className="mt-1.5 text-amber-200">The checker may not print this one, because a part of it was cut off.</p>}
+      {item.warning && <p className="mt-1.5 text-[11px] text-muted-foreground">Note shown to students: {item.warning}</p>}
+    </div>
+  );
+}
+
+function ReplyDetail({ story, round }: { story: Story; round?: Round }) {
+  const parsed = parseJson(story.reply);
+  return (
+    <div className="space-y-3">
+      {round && (
+        <div className="flex flex-wrap gap-1.5">
+          {round.aiMs !== undefined && <Fact>{formatMs(round.aiMs)}</Fact>}
+          {round.promptTokens !== undefined && <Fact>{round.promptTokens.toLocaleString()} tokens read</Fact>}
+          {round.replyTokens !== undefined && <Fact>{round.replyTokens.toLocaleString()} tokens written</Fact>}
+        </div>
+      )}
+      {story.check?.summary && <Quote label="Its sentence">{story.check.summary}</Quote>}
+      {story.check?.advice && <Quote label="Its general advice">{story.check.advice}</Quote>}
+      {parsed !== undefined ? (
+        <JsonViewer data={parsed} title="The reply, exactly as the AI wrote it" initialExpanded className="rounded-md border border-border/80" />
+      ) : story.reply ? (
+        <Quote label="The reply, exactly as the AI wrote it">{story.reply}</Quote>
+      ) : null}
+    </div>
+  );
+}
+
+function CheckDetail({ check }: { check: Check }) {
+  return (
+    <div className="space-y-3 text-xs">
+      {check.summary && (
+        <div className="space-y-2">
+          <Quote label={!check.published ? 'The AI’s sentence (not shown)' : check.summaryDropped ? 'The AI’s sentence (hidden)' : 'The AI’s sentence (shown)'}>
+            {check.summary}
+          </Quote>
+          {check.unproven.length > 0 && (
+            <p className={`rounded border px-2 py-1 ${TONE_STYLE.caution}`}>No proof found for: {check.unproven.join(', ')}</p>
+          )}
+        </div>
+      )}
+      {check.proofs.map((proof) => (
+        <p key={`${proof.url}-${proof.facts.join()}`} className="rounded border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-sky-200">
+          Proof added for {proof.facts.join(', ')}, from “{proof.title}”.
+        </p>
+      ))}
+      {check.picks.length > 0 && (
+        <div>
+          <p className="mb-1 font-semibold text-foreground">Records the AI picked</p>
+          <ul className="space-y-1">
+            {check.picks.map((pick, at) => (
+              <li key={`${pick.ref}-${at}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-mono text-foreground">{pick.ref}</span>
+                <span className={pick.shown && check.published ? 'text-emerald-300' : 'text-amber-300'}>
+                  {pick.shown && check.published ? 'shown' : pick.reason ? 'left out' : 'not shown'}
+                </span>
+                {pick.fields && <span className="text-muted-foreground">fields: {pick.fields.join(', ')}</span>}
+                {pick.anchor && <span className="text-muted-foreground">quote: “{pick.anchor}”</span>}
+                {pick.reason && <span className="text-muted-foreground">{explainReason(pick.reason)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {check.advice && (
+        <p className="text-muted-foreground">General advice: {!check.published ? 'not shown' : check.adviceDropped ? 'hidden, because it named campus things' : 'shown'}.</p>
+      )}
+      {check.warnings.length > 0 && (
+        <div>
+          <p className="mb-1 font-semibold text-foreground">Notes added for the student</p>
+          <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">{check.warnings.map((line) => <li key={line}>{line}</li>)}</ul>
+        </div>
+      )}
+      <p className="border-t border-border pt-2 text-muted-foreground">
+        The checker compares numbers, dates, times, prices, rooms, phones and emails. It does not check the meaning, so a “checked” answer can still be wrong.
+      </p>
+    </div>
+  );
+}
+
+function Quote({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 text-xs font-semibold text-foreground">{label}</p>
+      <blockquote className="whitespace-pre-wrap break-words border-l-2 border-sky-400/60 pl-3 text-sm leading-relaxed text-foreground">{children}</blockquote>
+    </div>
+  );
+}
+
+function StepButton({ title, disabled, onClick, children }: { title: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      disabled={disabled}
+      onClick={onClick}
+      className="rounded-lg border border-border bg-background p-1 text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}
+
+function parseJson(value: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function prettyJson(value: string): string {
+  const parsed = parseJson(value);
+  return parsed === undefined ? value : JSON.stringify(parsed, null, 2);
 }

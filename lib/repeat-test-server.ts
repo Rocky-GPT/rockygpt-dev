@@ -2,8 +2,9 @@
  * Repeat Test, on the dev server: the question sets in the laptop's rockygpt-evals folder,
  * and one try of one question.
  *
- * Sets live in rockygpt-evals' dated folders (fresh-2026-11-03/, tonight-2026-11-02/, ...):
- * a JSON list of {id, question, good_reply, must_not}, or a questions.txt with one per line.
+ * Sets live in rockygpt-evals' dated folders (fresh-2026-11-03/, tonight-2026-11-02/, ...) and in
+ * the steady ruler's open half, which anyone may read. Its sealed half is never opened here. A set is
+ * a JSON list of {id, question, good_reply or expected, must_not}, or a questions.txt with one per line.
  * Frozen sets (a file name with "frozen") are listed but locked: they are run once, by hand.
  */
 
@@ -22,6 +23,7 @@ function evalsFolder(): string {
 
 /** Dated folders only: the older checkpoint and corpus folders hold conversations and results, not sets. */
 const SET_FOLDER = /-20\d\d-\d\d-\d\d$/;
+const OPEN_RULER = ['steady-ruler', 'open', 'open-half.json'];
 const MAX_DEPTH = 3;
 
 async function walk(folder: string, depth: number, found: string[]) {
@@ -63,7 +65,7 @@ export async function listSets(): Promise<{ folder: string; sets: QuestionSet[] 
   } catch {
     return { folder: root, sets: [] };
   }
-  const files: string[] = [];
+  const files: string[] = [path.join(root, ...OPEN_RULER)];
   for (const entry of top) {
     if (entry.isDirectory() && SET_FOLDER.test(entry.name)) await walk(path.join(root, entry.name), 1, files);
   }
@@ -109,14 +111,13 @@ function wait(ms: number, signal: AbortSignal) {
 }
 
 /**
- * One try. The laptop Brain is asked with diagnostics on, so its metrics carry the real
- * spend. When it is busy (another page is asking too, 429), the try waits and asks again,
+ * One try. When the Brain is busy (another page is asking too, 429), the try waits and asks again,
  * unless the reply says asking again won't help, as when the monthly allowance is spent.
  */
 export async function askTry(brain: RepeatBrain, question: string, signal: AbortSignal): Promise<WayResult> {
   let result = failedReply(brain, 'Not asked.', 0);
   for (let attempt = 0; attempt <= BUSY_RETRIES && !signal.aborted; attempt += 1) {
-    result = await askWay(brain, question, signal, { diagnostics: brain === 'laptop-brain' });
+    result = await askWay(brain, question, signal);
     if (result.http !== 429 || !retryable(result)) return result;
     await wait(BUSY_WAIT_MS, signal);
   }

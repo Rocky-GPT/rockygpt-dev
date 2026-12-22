@@ -211,6 +211,14 @@ function readCheck(value: unknown): Check | undefined {
   };
 }
 
+/** Dining hours come in two kinds, and the wrong one gives a wrong answer in a break. */
+function recordKind(raw: Json): string {
+  if (raw.kind === 'dining_hours') {
+    return /(^| · )date: \d/.test(text(raw.snippet)) ? 'dining hours for that day' : 'dining hours in a usual week';
+  }
+  return text(raw.kind).replaceAll('_', ' ') || 'record';
+}
+
 function readRecord(raw: Json, check: Check | undefined): StoryRecord {
   const ref = text(raw.ref);
   const url = text(raw.url);
@@ -222,7 +230,7 @@ function readRecord(raw: Json, check: Check | undefined): StoryRecord {
     : picks.length > 0 ? 'dropped' : isProof ? 'proof' : 'unused';
   return {
     ref,
-    kind: text(raw.kind).replaceAll('_', ' ') || 'record',
+    kind: recordKind(raw),
     title,
     heading: text(raw.heading),
     url,

@@ -21,6 +21,7 @@ test('each way an answer can come out has its own reason', () => {
     danger_ai: 'danger_ai',
     danger_code: 'danger_code',
     danger_first: 'checked',
+    closed_day: 'checked',
     asks_back: 'asks_back',
   });
 });
@@ -45,6 +46,12 @@ test('a hard answer keeps every round, and names each thing that may have gone w
   assert.match(suspects[0], /medical leave of absence” found nothing/);
   assert.match(suspects[2], /Unsupported schedule domain/);
   assert.match(suspects[3], /march 3/);
+});
+
+test('hours for one day look different from the hours of a usual week, also under an empty menu', () => {
+  const [menu, hours] = story('closed_day').rounds[0].lookups;
+  assert.equal(menu.records[0].kind, 'dining hours for that day');
+  assert.equal(hours.records[0].kind, 'dining hours in a usual week');
 });
 
 test('the first step to open is the one that failed', () => {

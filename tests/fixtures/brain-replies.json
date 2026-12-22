@@ -9,7 +9,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "dd41e0da-3e4c-43f8-9712-f305203c28d2",
+  "requestId": "87353bfb-d94c-4330-9ba8-90c49a155751",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -39,7 +39,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -109,7 +109,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "5c7b536e-0680-41c7-acb9-8e6ef5c86968",
+  "requestId": "477d9e29-7331-4b54-8bd2-743a5799c2dd",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -139,7 +139,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -147,7 +147,7 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224. Call (201) 684-7695.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 5,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
@@ -225,7 +225,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "a9fbbc0c-ddb6-4a21-957d-2cd09cc78ac8",
+  "requestId": "7c3dc47c-b817-4bd5-b0d4-045dfa6b9d99",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -253,7 +253,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 6
+     "duration_ms": 5
     },
     {
      "tool": "search_campus",
@@ -277,7 +277,7 @@
       }
      ],
      "output": "{\"sections\": [{\"id\": 1, \"entity_id\": \"office:registrar\", \"url\": \"https://www.ramapo.edu/registrar/withdrawal/\", \"title\": \"Registrar\", \"heading\": \"Course Withdrawal\", \"snippet\": \"After the add/drop deadline ends, submit a course withdrawal form.\", \"truncated\": false, \"is_archive\": false, \"source_type\": \"office-pages\", \"captured_at\": null, \"ref\": \"e1\"}], \"courses\": []}",
-     "duration_ms": 6
+     "duration_ms": 5
     },
     {
      "tool": "lookup_entity",
@@ -323,12 +323,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"Submit a withdrawal form to the Registrar in D-224 by March 3.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}, {\"ref\": \"e2\", \"fields\": [\"office\", \"phone\"]}]}",
    "timings": {
-    "total_ms": 10,
+    "total_ms": 9,
     "steps": [
      {
       "round": 1,
       "tools": 3,
-      "tools_ms": 6,
+      "tools_ms": 5,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -397,7 +397,7 @@
   "answer": "I didn’t find any matching entries in the checked campus records for that request.",
   "status": "partial",
   "citations": [],
-  "requestId": "83d96943-845e-4443-94ec-bfccfab36856",
+  "requestId": "b818d7dd-144a-4fe0-96ef-b80701635273",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -413,7 +413,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -426,7 +426,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -469,7 +469,7 @@
   "answer": "General answer: Boil it for 9 minutes.",
   "status": "answered",
   "citations": [],
-  "requestId": "c0e975b2-cf6a-49e6-afa7-f1a710eb946f",
+  "requestId": "281c9751-074c-4965-95f8-59ce2db6f8bd",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -480,7 +480,7 @@
    "pricing_multiplier": 1.0,
    "selection": "General answer: Boil it for 9 minutes.",
    "timings": {
-    "total_ms": 1,
+    "total_ms": 0,
     "steps": [
      {
       "round": 1,
@@ -517,7 +517,7 @@
   "answer": "I couldn’t verify that in campus records. Could you narrow the question? If this is an emergency, call 911.",
   "status": "unavailable",
   "citations": [],
-  "requestId": "a48df2a7-2b07-441a-b5e8-cd206f068277",
+  "requestId": "44c319fa-5e42-4dc4-9b08-8aaf6e8d2800",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -560,7 +560,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -610,7 +610,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "2ed384bc-ed09-4eac-9eac-3e05b92022e5",
+  "requestId": "b5d90996-e8c3-421d-b62f-601ca068e523",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -665,7 +665,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "b309a32e-dda1-4464-b34c-deaf7851a422",
+  "requestId": "b2f6cbfd-55a4-4765-aed3-0cd14cddbd08",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -689,7 +689,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "116f3443-22cc-4de4-8800-05d9db0cce9d",
+  "requestId": "34f531e4-4dd4-45e8-b430-44d618d24213",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -779,11 +779,132 @@
    }
   }
  },
+ "closed_day": {
+  "answer": "The Atrium is closed on Labor Day.\n\n[The Atrium](https://ramapo.sodexomyway.com)  \nClosed · 2026-09-07 · Monday · Closed for Labor Day\n\nCoverage is limited. Check the linked schedule before relying on it.",
+  "status": "partial",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://ramapo.sodexomyway.com",
+    "title": "Dunkin'"
+   }
+  ],
+  "requestId": "cbad5ff3-f5c5-4c8a-9272-c21ba79ce664",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "query_schedule",
+     "args": "{\"domain\": \"dining_menus\", \"start_date\": \"2026-09-07\", \"end_date\": \"2026-09-07\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 469,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "dining_hours",
+       "title": "The Atrium",
+       "heading": "",
+       "url": "https://ramapo.sodexomyway.com",
+       "snippet": "venue_id: dining:atrium · venue_name: The Atrium · day_of_week: Monday · date: 2026-09-07 · is_closed: 1 · note: Closed for Labor Day",
+       "links": [],
+       "warning": "Coverage is limited. Check the linked schedule before relying on it.",
+       "usable": true
+      }
+     ],
+     "output": "{\"domain\": \"dining_menus\", \"rows\": [], \"dining_hours\": [{\"venue_id\": \"dining:atrium\", \"venue_name\": \"The Atrium\", \"day_of_week\": \"Monday\", \"date\": \"2026-09-07\", \"open_time\": null, \"close_time\": null, \"is_closed\": 1, \"note\": \"Closed for Labor Day\", \"source_url\": \"https://ramapo.sodexomyway.com\", \"ref\": \"e1\"}], \"coverage\": \"unknown\", \"total_rows\": 0, \"offset\": 0, \"returned_rows\": 0, \"meals_available\": [], \"meals_returned\": [], \"truncated\": false, \"next_offset\": null}",
+     "duration_ms": 4
+    },
+    {
+     "tool": "query_schedule",
+     "args": "{\"domain\": \"dining_hours\", \"day_of_week\": \"Saturday\", \"venue_or_route\": \"Dunkin\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 301,
+     "records": [
+      {
+       "ref": "e2",
+       "kind": "dining_hours",
+       "title": "Dunkin'",
+       "heading": "",
+       "url": "https://ramapo.sodexomyway.com",
+       "snippet": "venue_id: dining:dunkin · venue_name: Dunkin' · day_of_week: Saturday · is_closed: 1 · note: Closed (rendered)",
+       "links": [],
+       "warning": "Coverage is limited. Check the linked schedule before relying on it.",
+       "usable": true
+      }
+     ],
+     "output": "{\"domain\": \"dining_hours\", \"rows\": [{\"venue_id\": \"dining:dunkin\", \"venue_name\": \"Dunkin'\", \"day_of_week\": \"Saturday\", \"date\": null, \"open_time\": null, \"close_time\": null, \"is_closed\": 1, \"note\": \"Closed (rendered)\", \"source_url\": \"https://ramapo.sodexomyway.com\", \"ref\": \"e2\"}], \"coverage\": \"unknown\"}",
+     "duration_ms": 3
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Atrium is closed on Labor Day.\", \"items\": [{\"ref\": \"e1\"}]}",
+   "timings": {
+    "total_ms": 5,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 2,
+      "tools_ms": 4,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "embed_failures": [],
+   "danger_first": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "shown": true
+     }
+    ],
+    "summary": "The Atrium is closed on Labor Day.",
+    "summary_dropped": null,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": [
+     "Coverage is limited. Check the linked schedule before relying on it."
+    ]
+   }
+  }
+ },
  "asks_back": {
   "answer": "Which office, program or date do you mean?",
   "status": "clarification",
   "citations": [],
-  "requestId": "ee76b76d-aa00-46b9-8882-99963739cb75",
+  "requestId": "bd500546-acbb-4981-b84b-798ac64cdd9a",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -794,7 +915,7 @@
    "pricing_multiplier": 1.0,
    "selection": "Which place do you mean?",
    "timings": {
-    "total_ms": 0,
+    "total_ms": 2,
     "steps": [
      {
       "round": 1,

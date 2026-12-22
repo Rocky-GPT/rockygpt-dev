@@ -52,6 +52,29 @@ test('a right answer says which record it used and what proof was added', () => 
   assert.match(why.text, /\(\(201\) 684-7695\)/);
 });
 
+test('a proof counts as one record, also when the lookups brought back many parts of its page', () => {
+  const many = structuredClone(replies.checked);
+  const page = { kind: 'sections', title: 'Payment Options', url: 'https://www.ramapo.edu/pay/', links: [], warning: '', usable: true };
+  const part = (ref, snippet) => ({ ...page, ref, heading: ref, snippet });
+  many.trace.tools[0].records.push(part('e7', 'A $350 deposit.'), part('e8', 'A $35.00 late fee.'), part('e9', 'The $35 fee again.'));
+  many.trace.check.proofs = [{ title: page.title, url: page.url, facts: ['$35'] }];
+  const uses = (raw) => Object.fromEntries(readStory({ raw }).rounds[0].lookups[0].records.map((item) => [item.ref, item.use]));
+  assert.deepEqual(uses(many), { e1: 'shown', e7: 'unused', e8: 'proof', e9: 'unused' });
+  assert.equal(readStory({ raw: many }).used, 2);
+  // The trace cuts long texts, so the fact can be out of sight. It is still one record.
+  many.trace.check.proofs[0].facts = ['$99'];
+  assert.deepEqual(uses(many), { e1: 'shown', e7: 'proof', e8: 'unused', e9: 'unused' });
+});
+
+test('a general answer says when the code took out its web links', () => {
+  assert.doesNotMatch(story('general').why.text, /web link/);
+  const linked = structuredClone(replies.general);
+  linked.trace.selection += ' See https://eggs.example/how and [this](https://www.eggs.example/more).';
+  assert.match(readStory({ raw: linked }).why.text, /took out 2 web links/);
+  linked.answer += ' See https://eggs.example/how';
+  assert.match(readStory({ raw: linked }).why.text, /took out 1 web link,/);
+});
+
 test('a hard answer keeps every round, and names each thing that may have gone wrong', () => {
   const { rounds, suspects } = story('hard');
   assert.deepEqual(rounds.map((round) => round.lookups.length), [3, 2]);

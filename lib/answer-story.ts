@@ -130,6 +130,8 @@ export interface Story {
   brainMs?: number;
   found: number;
   used: number;
+  /** Web links in a general answer that the student does not get. The AI knows them only from memory. */
+  linksRemoved: number;
   why: Why;
   /** Things that may explain a wrong answer, most telling first. */
   suspects: string[];
@@ -236,10 +238,9 @@ function readRecord(raw: Json, check: Check | undefined): StoryRecord {
   const url = text(raw.url);
   const picks = check?.picks.filter((pick) => pick.ref === ref) ?? [];
   const title = text(raw.title) || ref;
-  const isProof = check?.published && check.proofs.some((proof) => proof.url === url && proof.title === title);
   const use: RecordUse = picks.some((pick) => pick.shown)
     ? check?.published ? 'shown' : 'dropped'
-    : picks.length > 0 ? 'dropped' : isProof ? 'proof' : 'unused';
+    : picks.length > 0 ? 'dropped' : 'unused';
   return {
     ref,
     kind: recordKind(raw),
@@ -255,10 +256,39 @@ function readRecord(raw: Json, check: Check | undefined): StoryRecord {
   };
 }
 
+/** "$35.00" and "$35" are the same fact, and "$350" is another one. */
+function hasFact(record: StoryRecord, fact: string): boolean {
+  const same = (value: string) => value.toLowerCase().replace(/(?<=\d),(?=\d{3})|\.00\b/g, '');
+  const [all, wanted] = [same(`${record.text} ${record.links.join(' ')}`), same(fact)];
+  for (let at = all.indexOf(wanted); at >= 0; at = all.indexOf(wanted, at + 1)) {
+    if (!/\d/.test(all[at - 1] ?? '') && !/^\.?\d/.test(all.slice(at + wanted.length))) return true;
+  }
+  return false;
+}
+
+/**
+ * The Brain says which page a proof is from, but not which part of the page. Lookups often bring back many
+ * parts of one page, and only one of them is the proof: the first that shows the facts. When none does, the
+ * text in the trace is cut short, and the first part of that page stands for it.
+ */
+function markProofs(all: StoryRecord[], check: Check | undefined) {
+  if (!check?.published) return;
+  for (const proof of check.proofs) {
+    const page = all.filter((item) => item.url === proof.url && item.title === proof.title);
+    const showing = page.filter((item) => proof.facts.every((fact) => hasFact(item, fact)));
+    const parts = showing.length ? showing : page;
+    if (parts.some((item) => item.use === 'shown' || item.use === 'proof')) continue;
+    const ref = parts.find((item) => item.use === 'unused')?.ref;
+    for (const item of page) if (item.ref === ref) item.use = 'proof';
+  }
+}
+
+const WEB_LINK = /(?:https?:\/\/|www\.)[^\s)>\]]+/gi;
+
 /** In plain words, why the checker refused a reply, left a record out or dropped the sentence. */
 const REASONS: Record<string, string> = {
   campus_question_without_lookup: 'It is a campus question, but the AI answered from memory without looking anything up.',
-  campus_text_without_lookup: 'The AI wrote about campus without looking anything up.',
+  campus_text_without_lookup: 'The AI looked nothing up, and this is more than small talk: the question or the reply is about campus, or the reply is long. Without a record, nothing in it can be checked.',
   general_answer_names_campus: 'A general answer has no campus record behind it, so it may not name the college, a room, a phone number or an email. This one did.',
   // From 2026-12-22 on the checker looks for proof of a plain text (see `refusalText`). Saved runs can be older.
   plain_text: 'The AI wrote plain text and did not say which records it used, so nothing could be checked.',
@@ -385,7 +415,10 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     };
   }
   if (check.kind === 'general_answer') {
-    return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' };
+    const removed = story.linksRemoved
+      ? ` The code took out ${plural(story.linksRemoved, 'web link')}, because the AI knows links only from memory.`
+      : '';
+    return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' + removed };
   }
   if (check.kind === 'about_me') {
     return { code: 'about_me', label: 'About the bot', tone: 'neutral', text: 'The student asked about RockyGPT itself. The AI only said so, and the code showed its fixed text about RockyGPT.' };
@@ -518,6 +551,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     };
   });
 
+  markProofs(lookups.flatMap((lookup) => lookup.records), check);
+
   const steps = records(timings?.steps).map((step): Round => {
     const round = number(step.round) ?? 0;
     const tokens = record(step.tokens);
@@ -541,6 +576,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   const used = new Set(
     lookups.flatMap((lookup) => lookup.records.filter((item) => item.use === 'shown' || item.use === 'proof').map((item) => item.ref))
   );
+  const reply = text(trace?.selection);
+  const answer = text(body?.answer);
   const story: Omit<Story, 'why' | 'suspects' | 'serious'> = {
     detail: !trace ? 'none' : path.startsWith('safety') || path === 'store_unavailable' || timings ? 'full' : 'calls',
     status,
@@ -549,7 +586,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     danger: readDanger(trace),
     rounds,
     writing: last && last.lookups.length === 0 ? last : undefined,
-    reply: text(trace?.selection),
+    reply,
     check,
     error: text(trace?.error) || (path === 'store_unavailable' ? 'store_unavailable' : undefined),
     keywordOnly: strings(trace?.embed_failures),
@@ -558,6 +595,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     brainMs: number(timings?.total_ms),
     found: found.size,
     used: used.size,
+    linksRemoved: check?.kind === 'general_answer' ? (reply.match(WEB_LINK) ?? []).filter((link) => !answer.includes(link)).length : 0,
   };
   const { serious, minor } = suspectsOf(story);
   return { ...story, why: whyOf(story, input.failure), suspects: [...serious, ...minor], serious: serious.length > 0 };

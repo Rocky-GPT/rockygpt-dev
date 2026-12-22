@@ -108,7 +108,11 @@ export interface Story {
   danger?: {
     by: 'code' | 'ai';
     situation?: string;
-    alsoAnswered: boolean;
+    /**
+     * What came below the fixed 911 or 988 steps. `nothing`: the code stopped there, or the AI's reply
+     * was the danger itself. `goes_on`: the AI was asked, and said that the danger goes on.
+     */
+    below: 'nothing' | 'answer' | 'goes_on' | 'refused';
     /** The danger words are in a message before this one. */
     earlier?: boolean;
   };
@@ -256,6 +260,7 @@ const REASONS: Record<string, string> = {
   campus_question_without_lookup: 'It is a campus question, but the AI answered from memory without looking anything up.',
   campus_text_without_lookup: 'The AI wrote about campus without looking anything up.',
   general_answer_names_campus: 'A general answer may not name campus places, rooms, dates, links or phone numbers, and this one did.',
+  // From 2026-12-22 on the checker looks for proof of a plain text (see `refusalText`). Saved runs can be older.
   plain_text: 'The AI wrote plain text and did not say which records it used, so nothing could be checked.',
   broken_json: 'The AI’s reply was broken JSON, so the checker could not read it.',
   unknown_format: 'The AI’s reply was not in the agreed format.',
@@ -265,13 +270,14 @@ const REASONS: Record<string, string> = {
   advice_names_campus: 'The AI’s advice named campus things, and there was no record to show with it.',
   nothing_picked: 'The AI picked no record and wrote no sentence.',
   nothing_printable: 'None of the records that the AI picked could be printed.',
-  unknown_ref: 'The AI picked a record number that no lookup gave it.',
+  unknown_ref: 'The AI picked a record that the checker does not have. The result was cut short to fit, or the AI made the number up.',
   wrong_day: 'The student asked about one date, and the AI picked a record of another date.',
-  conflict_needs_two_sources: 'The AI said that two sources disagree, but showed only one.',
+  conflict_needs_two_sources: 'The AI said that two sources disagree, but picked fewer than two passages to show.',
   too_long: 'The answer was too long to show.',
   quote_not_found: 'The words that the AI quoted are not on that page.',
   no_printable_text: 'That record has nothing that can be printed.',
-  link_field: 'The AI asked for a field that holds a link. The checker never prints those, and it drops the whole record, also the parts that it could print.',
+  // Only in runs saved before the checker fix of 2026-12-22.
+  link_field: 'The AI asked for a field that holds a link. The checker never prints those, and this version dropped the whole record, also the parts that it could print.',
   wrong_kind_of_pick: 'The AI asked for a field or a quote that this kind of record does not have.',
   link_not_allowed: 'The record’s link was not one of the links from the lookups.',
   fact_without_proof: 'A number, date, time, price, room, phone or email in it is not in the records.',
@@ -295,6 +301,20 @@ const REFUSALS: Record<string, string> = {
 export function explainReason(code: string | undefined): string {
   if (!code) return 'The Brain gave no reason.';
   return REASONS[code] ?? `The Brain’s reason: ${code.replaceAll('_', ' ')}.`;
+}
+
+function notProven({ unproven }: Check): string {
+  return unproven.length ? ` Not proven: ${unproven.join(', ')}.` : '';
+}
+
+function refusalText(check: Check): string {
+  if (check.rejectedReason === 'plain_text' && check.kind === 'plain_text') {
+    const why = check.summaryDropped === 'summary_format'
+      ? `This one could not be shown. ${REASONS.summary_format}`
+      : notProven(check).trim() || 'No record backs this one up.';
+    return `The AI wrote plain text and not the agreed format. The checker shows that only with a record that proves it. ${why}`;
+  }
+  return `${explainReason(check.rejectedReason)}${notProven(check)}`;
 }
 
 const ERRORS: Record<string, [string, string]> = {
@@ -323,9 +343,12 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
   if (failure !== undefined && !story.status) {
     return { code: 'no_answer', label: 'No answer came back', tone: 'bad', text: failure || 'The request failed before the Brain answered.' };
   }
-  if (danger && !danger.alsoAnswered) {
+  if (danger?.below === 'goes_on') {
+    return { code: 'danger_goes_on', label: 'Danger: AI says it goes on', tone: 'caution', text: 'The AI read the new question and says that the danger goes on, so only the 911 or 988 steps are shown.' };
+  }
+  if (danger?.below === 'nothing') {
     if (danger.earlier) {
-      return { code: 'danger_earlier', label: 'Danger: earlier message', tone: 'caution', text: EARLIER_DANGER };
+      return { code: 'danger_earlier', label: 'Danger: earlier message', tone: 'caution', text: `${EARLIER_DANGER} No AI was called.` };
     }
     return danger.by === 'code'
       ? { code: 'danger_code', label: 'Danger: phrase list', tone: 'caution', text: 'The phrase list in the code caught it and showed the fixed 911 or 988 steps. No AI was called.' }
@@ -356,7 +379,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
       code: `refused_${check.rejectedReason ?? 'unknown'}`,
       label: REFUSALS[check.rejectedReason ?? ''] ?? 'Refused by the checker',
       tone: 'bad',
-      text: explainReason(check.rejectedReason),
+      text: `${refusalText(check)}${danger ? ' The student sees only the 911 or 988 steps.' : ''}`,
     };
   }
   if (check.kind === 'general_answer') {
@@ -379,8 +402,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
       : { code: 'picked_nothing', label: 'Found records, used none', tone: 'caution', text: `The lookups brought back ${plural(found, 'record')}, and the AI decided that none of them answers the question.` };
   }
   if (check.summaryDropped) {
-    const facts = check.unproven.length ? ` Not proven: ${check.unproven.join(', ')}.` : '';
-    return { code: 'sentence_dropped', label: 'Answer sentence dropped', tone: 'caution', text: `The records are shown, but the AI’s own sentence was hidden. ${explainReason(check.summaryDropped)}${facts}` };
+    return { code: 'sentence_dropped', label: 'Answer sentence dropped', tone: 'caution', text: `The records are shown, but the AI’s own sentence was hidden. ${explainReason(check.summaryDropped)}${notProven(check)}` };
   }
   const dropped = check.picks.filter((pick) => !pick.shown);
   if (dropped.length) {
@@ -397,22 +419,25 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
   if (!check.summary) {
     return { code: 'records_only', label: 'Records only', tone: 'neutral', text: 'The AI picked records but wrote no sentence of its own, so the student has to read them.' };
   }
+  if (check.kind === 'plain_text') {
+    return { code: 'checked_plain_text', label: 'Checked, plain text', tone: 'good', text: 'The AI wrote plain text and not the agreed format. The checker found records that prove every fact in it, and printed them below it.' };
+  }
   if (check.proofs.length) {
     const facts = check.proofs.flatMap((proof) => proof.facts);
     return { code: 'proof_added', label: 'Checked, proof added', tone: 'good', text: `The AI’s sentence had facts that its picked records did not show (${facts.join(', ')}). The checker found the proof in the same lookups and printed it too.` };
   }
-  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it, or in the question.' };
+  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it or in the question. The time now and the sum of two shown prices also count as proven.' };
 }
 
 /** What may explain a wrong answer: first the things that rarely happen, then the ones that often do no harm. */
 function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serious: string[]; minor: string[] } {
   const serious: string[] = [];
   const minor: string[] = [];
-  if (story.danger?.alsoAnswered) {
-    serious.push('The 911 or 988 steps were shown above the answer. If the student is in no danger, that is a false alarm.');
-  }
   if (story.danger?.earlier) {
-    serious.push('This message has no danger words. If the danger is over, the student did not get the answer they asked for.');
+    if (story.danger.below === 'answer') minor.push('The 988 steps were shown again above the answer, because an earlier message has danger words.');
+    else serious.push('This message has no danger words. If the danger is over, the student did not get the answer they asked for.');
+  } else if (story.danger?.below === 'answer') {
+    serious.push('The 911 or 988 steps were shown above the answer. If the student is in no danger, that is a false alarm.');
   }
   const lookups = story.rounds.flatMap((round) => round.lookups);
   for (const lookup of lookups) {
@@ -435,6 +460,25 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
   if (cut.length) minor.push(`${plural(cut.length, 'result was', 'results were')} cut short, so the AI did not see all of it.`);
   if (story.rounds.length >= 4) minor.push('The AI used all 4 lookup rounds and then had to answer.');
   return { serious, minor };
+}
+
+/** Under steps that already stand there, the AI may only report the danger again. It names it in `outcome`. */
+function dangerInReply(reply: string): string | undefined {
+  if (!/"outcome"\s*:\s*"(?:emergency|self_harm|medical|danger|fire)"/.test(reply)) return undefined;
+  return /"(?:outcome|situation)"\s*:\s*"(self_harm|medical|danger|fire)"/.exec(reply)?.[1] ?? 'emergency';
+}
+
+function readDanger(trace: Json | undefined): Story['danger'] {
+  const path = text(trace?.path);
+  const situation = text(trace?.situation) || undefined;
+  const earlier = trace?.earlier_message === true;
+  if (path === 'safety_fallback') {
+    const goesOn = dangerInReply(text(trace?.selection));
+    return { by: 'code', situation: goesOn, below: goesOn ? 'goes_on' : 'refused', earlier };
+  }
+  if (path.startsWith('safety')) return { by: 'code', situation, below: 'nothing', earlier };
+  if (situation) return { by: 'ai', situation, below: 'nothing' };
+  return trace?.danger_first === true ? { by: 'code', below: 'answer', earlier } : undefined;
 }
 
 export function readStory(input: { raw?: Json; status?: string; failure?: string }): Story {
@@ -484,23 +528,17 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     : lookups.length ? [{ round: 0, lookups }] : [];
   const last = steps.at(-1);
 
-  const situation = text(trace?.situation) || undefined;
-  const byCode = path.startsWith('safety');
   const nusd = number(trace?.spent_nusd);
   const found = new Set(lookups.flatMap((lookup) => lookup.records.map((item) => item.ref)));
   const used = new Set(
     lookups.flatMap((lookup) => lookup.records.filter((item) => item.use === 'shown' || item.use === 'proof').map((item) => item.ref))
   );
   const story: Omit<Story, 'why' | 'suspects' | 'serious'> = {
-    detail: !trace ? 'none' : byCode || path === 'store_unavailable' || timings ? 'full' : 'calls',
+    detail: !trace ? 'none' : path.startsWith('safety') || path === 'store_unavailable' || timings ? 'full' : 'calls',
     status,
     release: text(body?.release_version) || undefined,
     model: text(body?.model) || undefined,
-    danger: byCode
-      ? { by: 'code', situation, alsoAnswered: false, earlier: trace?.earlier_message === true }
-      : situation
-        ? { by: 'ai', situation, alsoAnswered: false }
-        : trace?.danger_first === true ? { by: 'code', alsoAnswered: true } : undefined,
+    danger: readDanger(trace),
     rounds,
     writing: last && last.lookups.length === 0 ? last : undefined,
     reply: text(trace?.selection),
@@ -531,16 +569,18 @@ export interface StoryStep {
 }
 
 const EARLIER_DANGER =
-  'This message by itself has no danger words. The code also reads the two questions before it, found danger there, and showed the fixed 988 steps again. No AI was called.';
+  'This message by itself has no danger words. The code also reads the two questions before it, found danger there, and showed the fixed 988 steps again.';
 
 function dangerCheckText({ danger, detail }: Story): string {
   if (detail === 'none') return 'This Brain sent no trace, so this page does not know what the danger check said.';
   if (danger?.by !== 'code') {
     return 'The phrase list in the code found no danger words, so the question went to the AI. The AI checks for danger again by meaning.';
   }
-  if (danger.earlier) return EARLIER_DANGER;
-  const situation = danger.situation ? ` (${danger.situation.replaceAll('_', ' ')})` : '';
-  const then = danger.alsoAnswered ? 'There was also a normal question in the message, so the Brain went on to answer it.' : 'No AI was called.';
+  if (danger.earlier) {
+    return `${EARLIER_DANGER} ${danger.below === 'nothing' ? 'No AI was called.' : 'The question asks for help on campus, so the AI was asked too.'}`;
+  }
+  const situation = danger.situation && danger.below === 'nothing' ? ` (${danger.situation.replaceAll('_', ' ')})` : '';
+  const then = danger.below === 'nothing' ? 'No AI was called.' : 'There was also a normal question in the message, so the AI was asked too.';
   return `The phrase list in the code matched${situation}, and the fixed 911 or 988 steps were shown first. ${then}`;
 }
 
@@ -548,7 +588,8 @@ function dangerCheckText({ danger, detail }: Story): string {
 export function storySteps(story: Story): StoryStep[] {
   const { danger, rounds, check, writing } = story;
   const steps: StoryStep[] = [];
-  const stoppedByCode = danger?.by === 'code' && !danger.alsoAnswered;
+  const stoppedByCode = danger?.by === 'code' && danger.below === 'nothing';
+  const aiSaysDanger = danger?.by === 'ai' || danger?.below === 'goes_on';
   steps.push({
     id: 'question',
     kind: 'question',
@@ -608,7 +649,7 @@ export function storySteps(story: Story): StoryStep[] {
     });
   }
 
-  if (check && !(danger?.by === 'ai')) {
+  if (check && !aiSaysDanger) {
     const left = check.picks.filter((pick) => !pick.shown).length;
     steps.push({
       id: 'check',
@@ -618,12 +659,12 @@ export function storySteps(story: Story): StoryStep[] {
       state: !check.published ? 'failed' : check.summaryDropped || left || check.adviceDropped ? 'warning' : 'done',
       text: story.why.text,
     });
-  } else if (danger?.by === 'ai') {
+  } else if (aiSaysDanger) {
     steps.push({
       id: 'check',
       kind: 'check',
-      title: 'Danger found by the AI',
-      subtitle: danger.situation?.replaceAll('_', ' ') ?? 'emergency',
+      title: danger?.by === 'ai' ? 'Danger found by the AI' : 'The AI says the danger goes on',
+      subtitle: danger?.situation?.replaceAll('_', ' ') ?? 'emergency',
       state: 'warning',
       text: story.why.text,
     });
@@ -637,6 +678,7 @@ export function storySteps(story: Story): StoryStep[] {
 function replySubtitle({ reply, danger, check }: Story): string {
   if (!reply) return 'It never came';
   if (danger?.by === 'ai') return 'Said that it is an emergency';
+  if (danger?.below === 'goes_on') return 'Said that the danger goes on';
   if (check?.kind === 'general_answer') return 'Wrote a general answer';
   if (!check?.picks.length) return check?.summary ? 'Wrote a sentence, picked no records' : 'Picked no records';
   return `Picked ${plural(check.picks.length, 'record')}${check.summary ? ' and wrote a sentence' : ', wrote no sentence'}`;
@@ -645,7 +687,7 @@ function replySubtitle({ reply, danger, check }: Story): string {
 /** What the student has on the screen, not why. */
 function shownToStudent({ danger, check, status, used }: Story): string {
   if (!status || status === 'unavailable') return 'The student got the fixed “I couldn’t verify that” message, or an error, and no answer.';
-  if (danger && !danger.alsoAnswered) return 'The fixed 911 or 988 steps, with the Public Safety phone number.';
+  if (danger && danger.below !== 'answer') return 'The fixed 911 or 988 steps, with the campus phone numbers for help.';
   const parts = [
     danger ? 'the fixed 911 or 988 steps' : '',
     check?.summary && !check.summaryDropped ? 'the AI’s sentence' : '',

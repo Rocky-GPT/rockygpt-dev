@@ -21,7 +21,11 @@ test('each way an answer can come out has its own reason', () => {
     danger_ai: 'danger_ai',
     danger_code: 'danger_code',
     danger_earlier: 'danger_earlier',
-    link_field: 'refused_nothing_printable',
+    danger_help: 'checked',
+    danger_goes_on: 'danger_goes_on',
+    danger_refused: 'refused_plain_text',
+    plain_text: 'checked_plain_text',
+    link_field: 'records_only',
     danger_first: 'checked',
     closed_day: 'checked',
     asks_back: 'asks_back',
@@ -30,9 +34,10 @@ test('each way an answer can come out has its own reason', () => {
 
 test('a refusal says in its label what was wrong with the reply', () => {
   assert.equal(story('refused').why.label, 'Refused: plain text');
+  assert.match(story('refused').why.text, /Not proven: D-999\.$/);
   const { trace, ...rest } = replies.refused;
   const odd = readStory({ raw: { ...rest, trace: { ...trace, check: { ...trace.check, rejected_reason: 'something_new' } } } });
-  assert.deepEqual([odd.why.label, odd.why.text], ['Refused by the checker', 'The Brain’s reason: something new.']);
+  assert.deepEqual([odd.why.label, odd.why.text], ['Refused by the checker', 'The Brain’s reason: something new. Not proven: D-999.']);
 });
 
 test('a right answer says which record it used and what proof was added', () => {
@@ -70,7 +75,16 @@ test('a small thing that often does no harm is told, but does not ask for a look
   cut.trace.tools[0].truncated = true;
   const { serious, suspects } = readStory({ raw: cut });
   assert.deepEqual([serious, suspects.length], [false, 1]);
-  assert.match(story('link_field').suspects[0], /holds a link/);
+});
+
+test('a run saved before the checker fix of 2026-12-22 keeps the reasons it had then', () => {
+  const older = structuredClone(replies.refused);
+  Object.assign(older.trace.check, { kind: 'campus_records', summary: '', summary_dropped: null, unproven: [] });
+  assert.match(readStory({ raw: older }).why.text, /nothing could be checked/);
+  const link = structuredClone(replies.link_field);
+  Object.assign(link.trace.check, { published: false, rejected_reason: 'nothing_printable' });
+  link.trace.check.items = [{ ref: 'e1', shown: false, reason: 'link_field' }];
+  assert.match(readStory({ raw: link }).suspects[0], /holds a link/);
 });
 
 test('a whole answer with a fixed note under it is not shown as trouble', () => {
@@ -95,6 +109,22 @@ test('danger: by the phrase list no AI was called, and a joke with a question is
   assert.equal(steps('danger_ai').find((step) => step.id === 'check').title, 'Danger found by the AI');
   assert.match(story('danger_first').suspects[0], /false alarm/);
   assert.equal(steps('danger_earlier')[0].subtitle, 'Danger words in an earlier message');
+  assert.match(steps('danger_earlier')[0].text, /No AI was called/);
+});
+
+test('after a danger message, the page says if the AI was asked and what became of its answer', () => {
+  const help = steps('danger_help');
+  assert.deepEqual(help.map((step) => step.id), ['question', 'round-1', 'reply', 'check', 'answer']);
+  assert.match(help[0].text, /so the AI was asked too/);
+  assert.match(help.at(-1).text, /911 or 988 steps, the AI’s sentence/);
+  assert.equal(story('danger_help').serious, false);
+
+  const goesOn = steps('danger_goes_on').find((step) => step.id === 'check');
+  assert.deepEqual([goesOn.title, goesOn.subtitle, goesOn.state], ['The AI says the danger goes on', 'self harm', 'warning']);
+
+  // The checker refused the answer, but the student still has the steps on the screen.
+  assert.match(story('danger_refused').why.text, /The student sees only the 911 or 988 steps\.$/);
+  assert.match(steps('danger_refused').at(-1).text, /^The fixed 911 or 988 steps/);
 });
 
 test('nothing is made up for a Brain that sends less', () => {

@@ -259,7 +259,7 @@ function readRecord(raw: Json, check: Check | undefined): StoryRecord {
 const REASONS: Record<string, string> = {
   campus_question_without_lookup: 'It is a campus question, but the AI answered from memory without looking anything up.',
   campus_text_without_lookup: 'The AI wrote about campus without looking anything up.',
-  general_answer_names_campus: 'A general answer may not name campus places, rooms, dates, links or phone numbers, and this one did.',
+  general_answer_names_campus: 'A general answer has no campus record behind it, so it may not name the college, a room, a phone number or an email. This one did.',
   // From 2026-12-22 on the checker looks for proof of a plain text (see `refusalText`). Saved runs can be older.
   plain_text: 'The AI wrote plain text and did not say which records it used, so nothing could be checked.',
   broken_json: 'The AI’s reply was broken JSON, so the checker could not read it.',
@@ -338,6 +338,8 @@ function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+const KNOWN_KINDS = new Set(['campus_records', 'plain_text', 'no_records', 'short_reply', 'asks_back']);
+
 function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: string | undefined): Why {
   const { danger, check, error, detail, found } = story;
   if (failure !== undefined && !story.status) {
@@ -385,6 +387,12 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
   if (check.kind === 'general_answer') {
     return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' };
   }
+  if (check.kind === 'about_me') {
+    return { code: 'about_me', label: 'About the bot', tone: 'neutral', text: 'The student asked about RockyGPT itself. The AI only said so, and the code showed its fixed text about RockyGPT.' };
+  }
+  if (!KNOWN_KINDS.has(check.kind)) {
+    return { code: `kind_${check.kind}`, label: `New kind: ${check.kind.replaceAll('_', ' ')}`, tone: 'neutral', text: 'This Brain is newer than this page. The checker let the answer through, but this page does not know this kind of answer yet.' };
+  }
   if (check.kind === 'short_reply') {
     return { code: 'small_talk', label: 'Small talk', tone: 'neutral', text: 'A short friendly reply with no campus facts in it.' };
   }
@@ -426,7 +434,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     const facts = check.proofs.flatMap((proof) => proof.facts);
     return { code: 'proof_added', label: 'Checked, proof added', tone: 'good', text: `The AI’s sentence had facts that its picked records did not show (${facts.join(', ')}). The checker found the proof in the same lookups and printed it too.` };
   }
-  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it or in the question. The time now and the sum of two shown prices also count as proven.' };
+  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it or in the question. The time now, and a price worked out from shown prices, also count as proven.' };
 }
 
 /** What may explain a wrong answer: first the things that rarely happen, then the ones that often do no harm. */
@@ -577,7 +585,7 @@ function dangerCheckText({ danger, detail }: Story): string {
     return 'The phrase list in the code found no danger words, so the question went to the AI. The AI checks for danger again by meaning.';
   }
   if (danger.earlier) {
-    return `${EARLIER_DANGER} ${danger.below === 'nothing' ? 'No AI was called.' : 'The question asks for help on campus, so the AI was asked too.'}`;
+    return `${EARLIER_DANGER} ${danger.below === 'nothing' ? 'No AI was called.' : 'This question, or the one right before it, asks about help on campus, so the AI was asked too.'}`;
   }
   const situation = danger.situation && danger.below === 'nothing' ? ` (${danger.situation.replaceAll('_', ' ')})` : '';
   const then = danger.below === 'nothing' ? 'No AI was called.' : 'There was also a normal question in the message, so the AI was asked too.';
@@ -680,6 +688,7 @@ function replySubtitle({ reply, danger, check }: Story): string {
   if (danger?.by === 'ai') return 'Said that it is an emergency';
   if (danger?.below === 'goes_on') return 'Said that the danger goes on';
   if (check?.kind === 'general_answer') return 'Wrote a general answer';
+  if (check?.kind === 'about_me') return 'Asked for the fixed text about RockyGPT';
   if (!check?.picks.length) return check?.summary ? 'Wrote a sentence, picked no records' : 'Picked no records';
   return `Picked ${plural(check.picks.length, 'record')}${check.summary ? ' and wrote a sentence' : ', wrote no sentence'}`;
 }
@@ -688,6 +697,7 @@ function replySubtitle({ reply, danger, check }: Story): string {
 function shownToStudent({ danger, check, status, used }: Story): string {
   if (!status || status === 'unavailable') return 'The student got the fixed “I couldn’t verify that” message, or an error, and no answer.';
   if (danger && danger.below !== 'answer') return 'The fixed 911 or 988 steps, with the campus phone numbers for help.';
+  if (check?.kind === 'about_me') return 'The fixed text about RockyGPT.';
   const parts = [
     danger ? 'the fixed 911 or 988 steps' : '',
     check?.summary && !check.summaryDropped ? 'the AI’s sentence' : '',

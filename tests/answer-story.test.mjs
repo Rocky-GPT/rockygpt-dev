@@ -22,6 +22,7 @@ test('each way an answer can come out has its own reason', () => {
     danger_code: 'danger_code',
     danger_earlier: 'danger_earlier',
     danger_help: 'checked',
+    danger_help_next: 'proof_added',
     danger_goes_on: 'danger_goes_on',
     danger_refused: 'refused_plain_text',
     plain_text: 'checked_plain_text',
@@ -93,6 +94,12 @@ test('a whole answer with a fixed note under it is not shown as trouble', () => 
   assert.equal(answer.state, 'done');
   assert.match(answer.text, /because of the note under it: “Coverage is limited/);
   assert.equal(steps('hard').at(-1).state, 'warning');
+});
+
+test('a question about the bot, and a kind of answer that this page does not know, are told apart', () => {
+  const as = (kind) => readStory({ raw: { ...replies.general, trace: { ...replies.general.trace, check: { ...replies.general.trace.check, kind } } } }).why;
+  assert.deepEqual([as('about_me').code, as('about_me').label], ['about_me', 'About the bot']);
+  assert.equal(as('weather_report').label, 'New kind: weather report');
 });
 
 test('the first step to open is the one that failed', () => {

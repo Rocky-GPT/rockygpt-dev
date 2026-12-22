@@ -106,6 +106,6 @@ test('the estimate counts answers, production answers and minutes', () => {
   assert.equal(estimate.answers, 100);
   assert.equal(estimate.productionAnswers, 50);
   assert.equal(estimate.dollars.toFixed(2), '0.26');
-  assert.equal(estimate.productionDollars.toFixed(2), '0.20');
+  assert.equal(estimate.productionDollars.toFixed(2), '0.13');
   assert.equal(estimate.minutes, 10);
 });

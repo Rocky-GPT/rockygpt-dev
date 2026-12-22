@@ -9,7 +9,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "87353bfb-d94c-4330-9ba8-90c49a155751",
+  "requestId": "d15e99da-7f33-4f96-b160-2520381f8924",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -109,7 +109,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "477d9e29-7331-4b54-8bd2-743a5799c2dd",
+  "requestId": "51389118-36e3-4696-95c1-acc5a25fbe65",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -139,7 +139,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 2
+     "duration_ms": 1
     }
    ],
    "calls_made": 2,
@@ -152,7 +152,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 2,
+      "tools_ms": 1,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -225,7 +225,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "7c3dc47c-b817-4bd5-b0d4-045dfa6b9d99",
+  "requestId": "0461dcb0-dc0a-42ae-94a8-ce1762cf638d",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -241,7 +241,7 @@
      "chars": 31,
      "records": [],
      "output": "{\"sections\": [], \"courses\": []}",
-     "duration_ms": 5
+     "duration_ms": 4
     },
     {
      "tool": "lookup_entity",
@@ -253,7 +253,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 5
+     "duration_ms": 3
     },
     {
      "tool": "search_campus",
@@ -277,7 +277,7 @@
       }
      ],
      "output": "{\"sections\": [{\"id\": 1, \"entity_id\": \"office:registrar\", \"url\": \"https://www.ramapo.edu/registrar/withdrawal/\", \"title\": \"Registrar\", \"heading\": \"Course Withdrawal\", \"snippet\": \"After the add/drop deadline ends, submit a course withdrawal form.\", \"truncated\": false, \"is_archive\": false, \"source_type\": \"office-pages\", \"captured_at\": null, \"ref\": \"e1\"}], \"courses\": []}",
-     "duration_ms": 5
+     "duration_ms": 4
     },
     {
      "tool": "lookup_entity",
@@ -303,7 +303,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e2\"}]}",
-     "duration_ms": 2
+     "duration_ms": 1
     },
     {
      "tool": "query_schedule",
@@ -323,12 +323,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"Submit a withdrawal form to the Registrar in D-224 by March 3.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}, {\"ref\": \"e2\", \"fields\": [\"office\", \"phone\"]}]}",
    "timings": {
-    "total_ms": 9,
+    "total_ms": 7,
     "steps": [
      {
       "round": 1,
       "tools": 3,
-      "tools_ms": 5,
+      "tools_ms": 4,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -339,7 +339,7 @@
      {
       "round": 2,
       "tools": 2,
-      "tools_ms": 2,
+      "tools_ms": 1,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -397,7 +397,7 @@
   "answer": "I didn’t find any matching entries in the checked campus records for that request.",
   "status": "partial",
   "citations": [],
-  "requestId": "b818d7dd-144a-4fe0-96ef-b80701635273",
+  "requestId": "f5172efb-9c21-48d4-91ac-30971ce98626",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -469,7 +469,7 @@
   "answer": "General answer: Boil it for 9 minutes.",
   "status": "answered",
   "citations": [],
-  "requestId": "281c9751-074c-4965-95f8-59ce2db6f8bd",
+  "requestId": "bbd55a04-80d0-4740-bdd4-fe5a71df402e",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -517,7 +517,7 @@
   "answer": "I couldn’t verify that in campus records. Could you narrow the question? If this is an emergency, call 911.",
   "status": "unavailable",
   "citations": [],
-  "requestId": "44c319fa-5e42-4dc4-9b08-8aaf6e8d2800",
+  "requestId": "9e933310-014f-481c-b500-6669d11d6e3d",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -555,12 +555,12 @@
    "pricing_multiplier": 1.0,
    "selection": "Sure! The Registrar is on the second floor.",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 2,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 2,
+      "tools_ms": 1,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -610,7 +610,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "b5d90996-e8c3-421d-b62f-601ca068e523",
+  "requestId": "a2be5f9f-3132-45f3-86bf-da91364e7b2f",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -665,13 +665,131 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "b2f6cbfd-55a4-4765-aed3-0cd14cddbd08",
+  "requestId": "3a444ce9-14bc-4b57-a2df-621ab4efccbe",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
    "path": "safety",
    "situation": "medical",
+   "earlier_message": false,
    "llm_calls": 0
+  }
+ },
+ "danger_earlier": {
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "status": "partial",
+  "citations": [
+   {
+    "id": "c1",
+    "title": "Ramapo Public Safety",
+    "url": "https://www.ramapo.edu/publicsafety/"
+   }
+  ],
+  "requestId": "701af7be-e0a6-4db5-92f4-c723031b10e2",
+  "model": "code-safety",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "safety",
+   "situation": "self_harm",
+   "earlier_message": true,
+   "llm_calls": 0
+  }
+ },
+ "link_field": {
+  "answer": "I couldn’t verify that in campus records. Could you narrow the question? If this is an emergency, call 911.",
+  "status": "unavailable",
+  "citations": [],
+  "requestId": "a05e6c4b-61b8-4edb-99d9-e787f1f46522",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"Registrar\", \"kind\": \"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 1
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"items\": [{\"ref\": \"e1\", \"fields\": [\"office\", \"mapUrl\"]}]}",
+   "timings": {
+    "total_ms": 2,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 1,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "embed_failures": [],
+   "danger_first": false,
+   "check": {
+    "published": false,
+    "kind": "campus_records",
+    "rejected_reason": "nothing_printable",
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "fields": [
+       "office",
+       "mapUrl"
+      ],
+      "shown": false,
+      "reason": "link_field"
+     }
+    ],
+    "summary": "",
+    "summary_dropped": null,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": []
+   },
+   "reason": "grounding_rejected"
   }
  },
  "danger_first": {
@@ -689,7 +807,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "34f531e4-4dd4-45e8-b430-44d618d24213",
+  "requestId": "0260b1b4-0215-49bb-8d0f-c244bf6bf9c1",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -732,7 +850,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 2,
+      "tools_ms": 1,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -789,7 +907,7 @@
     "title": "Dunkin'"
    }
   ],
-  "requestId": "cbad5ff3-f5c5-4c8a-9272-c21ba79ce664",
+  "requestId": "5702af6a-866d-4857-9930-e0b6fcaadc2a",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -904,7 +1022,7 @@
   "answer": "Which office, program or date do you mean?",
   "status": "clarification",
   "citations": [],
-  "requestId": "bd500546-acbb-4981-b84b-798ac64cdd9a",
+  "requestId": "a7d6b2b0-1d14-47fa-98fd-e86165e8798d",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -915,7 +1033,7 @@
    "pricing_multiplier": 1.0,
    "selection": "Which place do you mean?",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 0,
     "steps": [
      {
       "round": 1,

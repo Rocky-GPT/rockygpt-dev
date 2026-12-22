@@ -317,7 +317,12 @@ export function AskWorkbench() {
   };
 
   const filters = useMemo(() => listFilters(ordered), [ordered]);
-  const chatRuns = useMemo(() => runsWithChats(turns), [turns]);
+  const chatRuns = useMemo(() => {
+    const runs = runsWithChats(turns);
+    // A run that just started may show only first questions, and its plan already knows better.
+    if (bulk && bulk.total > bulk.chats) runs.add(bulk.runId);
+    return runs;
+  }, [turns, bulk]);
   // The picked answer stays in the list when a new mark takes it out of the filter, until you step on.
   const shown = useMemo(
     () => ordered.filter((turn) => turn.localId === selectedId || matchesFilter(turn, filter)),

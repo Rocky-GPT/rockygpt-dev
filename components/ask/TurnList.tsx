@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { AlertCircle, Check, Loader2, ShieldAlert, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { remembered, storyOf, type ListFilter } from '@/lib/answer-list';
-import { formatMs } from '@/lib/answer-story';
+import { formatMs, partialByNote } from '@/lib/answer-story';
 import { plainPreview } from '@/lib/markdown-preview';
 import type { Turn } from './types';
 import { TONE_STYLE, WhyChip } from './WhyChip';
@@ -182,6 +182,6 @@ function OutcomeIcon({ turn }: { turn: Turn }) {
   // The Brain said it couldn't answer. A shield rather than an alarm: nothing broke.
   if (turn.status === 'declined') return <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />;
   // The Brain's own verdict: a partial answer is not the same green as a full one.
-  const full = turn.raw?.status === 'answered';
+  const full = turn.raw?.status === 'answered' || partialByNote(storyOf(turn));
   return <Check className={`h-3.5 w-3.5 ${full ? 'text-emerald-400' : 'text-amber-400'}`} />;
 }

@@ -105,7 +105,13 @@ export interface Story {
   status: string;
   release?: string;
   model?: string;
-  danger?: { by: 'code' | 'ai'; situation?: string; alsoAnswered: boolean };
+  danger?: {
+    by: 'code' | 'ai';
+    situation?: string;
+    alsoAnswered: boolean;
+    /** The danger words are in a message before this one. */
+    earlier?: boolean;
+  };
   rounds: Round[];
   /** The AI step that wrote the final reply. It opens no lookups. */
   writing?: Round;
@@ -123,6 +129,8 @@ export interface Story {
   why: Why;
   /** Things that may explain a wrong answer, most telling first. */
   suspects: string[];
+  /** At least one of them is worth a look, also when the answer passed the checker. */
+  serious: boolean;
 }
 
 function record(value: unknown): Json | undefined {
@@ -263,10 +271,25 @@ const REASONS: Record<string, string> = {
   too_long: 'The answer was too long to show.',
   quote_not_found: 'The words that the AI quoted are not on that page.',
   no_printable_text: 'That record has nothing that can be printed.',
+  link_field: 'The AI asked for a field that holds a link. The checker never prints those, and it drops the whole record, also the parts that it could print.',
   wrong_kind_of_pick: 'The AI asked for a field or a quote that this kind of record does not have.',
   link_not_allowed: 'The record’s link was not one of the links from the lookups.',
   fact_without_proof: 'A number, date, time, price, room, phone or email in it is not in the records.',
   summary_format: 'It was too long, or it had a web link in it.',
+};
+
+/** A refusal in two or three words, so the list of a bulk run can be filtered by it. */
+const REFUSALS: Record<string, string> = {
+  plain_text: 'Refused: plain text',
+  broken_json: 'Refused: broken format',
+  unknown_format: 'Refused: broken format',
+  unknown_outcome: 'Refused: broken format',
+  campus_question_without_lookup: 'Refused: no lookup',
+  campus_text_without_lookup: 'Refused: no lookup',
+  summary_without_lookup: 'Refused: no lookup',
+  summary_without_records: 'Refused: no record picked',
+  nothing_picked: 'Refused: no record picked',
+  wrong_day: 'Refused: wrong day',
 };
 
 export function explainReason(code: string | undefined): string {
@@ -295,12 +318,15 @@ function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function whyOf(story: Omit<Story, 'why' | 'suspects'>, failure: string | undefined): Why {
+function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: string | undefined): Why {
   const { danger, check, error, detail, found } = story;
   if (failure !== undefined && !story.status) {
     return { code: 'no_answer', label: 'No answer came back', tone: 'bad', text: failure || 'The request failed before the Brain answered.' };
   }
   if (danger && !danger.alsoAnswered) {
+    if (danger.earlier) {
+      return { code: 'danger_earlier', label: 'Danger: earlier message', tone: 'caution', text: EARLIER_DANGER };
+    }
     return danger.by === 'code'
       ? { code: 'danger_code', label: 'Danger: phrase list', tone: 'caution', text: 'The phrase list in the code caught it and showed the fixed 911 or 988 steps. No AI was called.' }
       : { code: 'danger_ai', label: 'Danger: found by the AI', tone: 'caution', text: 'The phrase list missed it, and the AI saw the danger. The code then showed the fixed 911 or 988 steps.' };
@@ -326,7 +352,12 @@ function whyOf(story: Omit<Story, 'why' | 'suspects'>, failure: string | undefin
     };
   }
   if (!check.published) {
-    return { code: `refused_${check.rejectedReason ?? 'unknown'}`, label: 'Refused by the checker', tone: 'bad', text: explainReason(check.rejectedReason) };
+    return {
+      code: `refused_${check.rejectedReason ?? 'unknown'}`,
+      label: REFUSALS[check.rejectedReason ?? ''] ?? 'Refused by the checker',
+      tone: 'bad',
+      text: explainReason(check.rejectedReason),
+    };
   }
   if (check.kind === 'general_answer') {
     return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' };
@@ -373,32 +404,37 @@ function whyOf(story: Omit<Story, 'why' | 'suspects'>, failure: string | undefin
   return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it, or in the question.' };
 }
 
-function suspectsOf(story: Omit<Story, 'why' | 'suspects'>): string[] {
-  const out: string[] = [];
+/** What may explain a wrong answer: first the things that rarely happen, then the ones that often do no harm. */
+function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serious: string[]; minor: string[] } {
+  const serious: string[] = [];
+  const minor: string[] = [];
   if (story.danger?.alsoAnswered) {
-    out.push('The 911 or 988 steps were shown above the answer. If the student is in no danger, that is a false alarm.');
+    serious.push('The 911 or 988 steps were shown above the answer. If the student is in no danger, that is a false alarm.');
+  }
+  if (story.danger?.earlier) {
+    serious.push('This message has no danger words. If the danger is over, the student did not get the answer they asked for.');
   }
   const lookups = story.rounds.flatMap((round) => round.lookups);
   for (const lookup of lookups) {
     const name = `Round ${lookup.round}, “${lookup.label}”`;
-    if (lookup.status === 'error') out.push(`${name} failed: ${lookup.error ?? 'no reason given'}`);
-    else if (lookup.status === 'unfinished') out.push(`${name} was not finished in time.`);
-    else if (lookup.status === 'ok' && lookup.records.length === 0) out.push(`${name} found nothing.`);
+    if (lookup.status === 'error') serious.push(`${name} failed: ${lookup.error ?? 'no reason given'}`);
+    else if (lookup.status === 'unfinished') serious.push(`${name} was not finished in time.`);
+    else if (lookup.status === 'ok' && lookup.records.length === 0) minor.push(`${name} found nothing.`);
   }
   if (story.check?.summaryDropped && story.check.published) {
-    out.push(`The AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
+    serious.push(`The AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
   }
   for (const pick of story.check?.picks ?? []) {
-    if (!pick.shown && pick.reason) out.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
+    if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
   }
-  if (story.check?.adviceDropped) out.push('The AI’s general advice was hidden, because it named campus things.');
+  if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
   if (story.keywordOnly.length) {
-    out.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
+    serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
   }
   const cut = lookups.filter((lookup) => lookup.truncated && lookup.status === 'ok');
-  if (cut.length) out.push(`${plural(cut.length, 'result was', 'results were')} cut short, so the AI did not see all of it.`);
-  if (story.rounds.length >= 4) out.push('The AI used all 4 lookup rounds and then had to answer.');
-  return out;
+  if (cut.length) minor.push(`${plural(cut.length, 'result was', 'results were')} cut short, so the AI did not see all of it.`);
+  if (story.rounds.length >= 4) minor.push('The AI used all 4 lookup rounds and then had to answer.');
+  return { serious, minor };
 }
 
 export function readStory(input: { raw?: Json; status?: string; failure?: string }): Story {
@@ -455,13 +491,13 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   const used = new Set(
     lookups.flatMap((lookup) => lookup.records.filter((item) => item.use === 'shown' || item.use === 'proof').map((item) => item.ref))
   );
-  const story: Omit<Story, 'why' | 'suspects'> = {
+  const story: Omit<Story, 'why' | 'suspects' | 'serious'> = {
     detail: !trace ? 'none' : byCode || path === 'store_unavailable' || timings ? 'full' : 'calls',
     status,
     release: text(body?.release_version) || undefined,
     model: text(body?.model) || undefined,
     danger: byCode
-      ? { by: 'code', situation, alsoAnswered: false }
+      ? { by: 'code', situation, alsoAnswered: false, earlier: trace?.earlier_message === true }
       : situation
         ? { by: 'ai', situation, alsoAnswered: false }
         : trace?.danger_first === true ? { by: 'code', alsoAnswered: true } : undefined,
@@ -477,7 +513,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     found: found.size,
     used: used.size,
   };
-  return { ...story, why: whyOf(story, input.failure), suspects: suspectsOf(story) };
+  const { serious, minor } = suspectsOf(story);
+  return { ...story, why: whyOf(story, input.failure), suspects: [...serious, ...minor], serious: serious.length > 0 };
 }
 
 export type StepState = 'done' | 'skipped' | 'warning' | 'failed';
@@ -493,6 +530,20 @@ export interface StoryStep {
   round?: Round;
 }
 
+const EARLIER_DANGER =
+  'This message by itself has no danger words. The code also reads the two questions before it, found danger there, and showed the fixed 988 steps again. No AI was called.';
+
+function dangerCheckText({ danger, detail }: Story): string {
+  if (detail === 'none') return 'This Brain sent no trace, so this page does not know what the danger check said.';
+  if (danger?.by !== 'code') {
+    return 'The phrase list in the code found no danger words, so the question went to the AI. The AI checks for danger again by meaning.';
+  }
+  if (danger.earlier) return EARLIER_DANGER;
+  const situation = danger.situation ? ` (${danger.situation.replaceAll('_', ' ')})` : '';
+  const then = danger.alsoAnswered ? 'There was also a normal question in the message, so the Brain went on to answer it.' : 'No AI was called.';
+  return `The phrase list in the code matched${situation}, and the fixed 911 or 988 steps were shown first. ${then}`;
+}
+
 /** The answer as steps, top to bottom, for the Pipeline tab. */
 export function storySteps(story: Story): StoryStep[] {
   const { danger, rounds, check, writing } = story;
@@ -502,13 +553,9 @@ export function storySteps(story: Story): StoryStep[] {
     id: 'question',
     kind: 'question',
     title: 'Question and danger check',
-    subtitle: danger?.by === 'code' ? 'Danger words found' : 'No danger words found',
+    subtitle: danger?.earlier ? 'Danger words in an earlier message' : danger?.by === 'code' ? 'Danger words found' : 'No danger words found',
     state: danger?.by === 'code' ? 'warning' : story.detail === 'none' ? 'skipped' : 'done',
-    text: story.detail === 'none'
-      ? 'This Brain sent no trace, so this page does not know what the danger check said.'
-      : danger?.by === 'code'
-        ? `The phrase list in the code matched${danger.situation ? ` (${danger.situation.replaceAll('_', ' ')})` : ''}, and the fixed 911 or 988 steps were shown first.${danger.alsoAnswered ? ' There was also a normal question in the message, so the Brain went on to answer it.' : ' No AI was called.'}`
-        : 'The phrase list in the code found no danger words, so the question went to the AI. The AI checks for danger again by meaning.',
+    text: dangerCheckText(story),
   });
   if (stoppedByCode) {
     steps.push(answerStep(story));
@@ -609,15 +656,23 @@ function shownToStudent({ danger, check, status, used }: Story): string {
   return `On the screen: ${parts.join(', ')}.`;
 }
 
+/** The Brain also says "partial" for a whole answer with a fixed note under it, such as "Coverage is limited". */
+export function partialByNote({ status, danger, check }: Story): boolean {
+  return status === 'partial' && !danger && check?.published === true && check.outcome === 'answered' && check.warnings.length > 0;
+}
+
 function answerStep(story: Story): StoryStep {
-  const state: StepState = !story.status || story.status === 'unavailable' ? 'failed' : story.status === 'answered' ? 'done' : 'warning';
+  const noteOnly = partialByNote(story);
+  const state: StepState =
+    !story.status || story.status === 'unavailable' ? 'failed' : story.status === 'answered' || noteOnly ? 'done' : 'warning';
+  const note = noteOnly ? ` The Brain calls it “partial” because of the note under it: “${story.check?.warnings.join(' ')}”` : '';
   return {
     id: 'answer',
     kind: 'answer',
     title: 'What the student sees',
-    subtitle: story.status ? story.status.replaceAll('_', ' ') : 'nothing came back',
+    subtitle: noteOnly ? 'partial, because of a note' : story.status ? story.status.replaceAll('_', ' ') : 'nothing came back',
     state,
-    text: shownToStudent(story),
+    text: `${shownToStudent(story)}${note}`,
   };
 }
 

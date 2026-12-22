@@ -38,6 +38,19 @@ export function inReadingOrder(turns: Turn[]): Turn[] {
     .map((item) => item.turn);
 }
 
+/** The bulk runs that have a chat of more than one question, so their list needs chat headings. */
+export function runsWithChats(turns: Turn[]): Set<string> {
+  const seen = new Set<string>();
+  const runs = new Set<string>();
+  for (const { runId, chat } of turns) {
+    if (!runId) continue;
+    const key = `${runId} ${chat}`;
+    if (seen.has(key)) runs.add(runId);
+    seen.add(key);
+  }
+  return runs;
+}
+
 export interface ListFilter {
   id: string;
   label: string;

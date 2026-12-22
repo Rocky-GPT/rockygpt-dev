@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inReadingOrder, listFilters, matchesFilter, remembered } from '../lib/answer-list.ts';
+import { inReadingOrder, listFilters, matchesFilter, remembered, runsWithChats } from '../lib/answer-list.ts';
 import { chatsFrom, isRunName, pause, runName, runPool } from '../lib/bulk-run.ts';
 
 const words = (chats) => chats.map((chat) => chat.map((item) => item.question));
@@ -50,6 +50,8 @@ test('answers of chats that ran side by side are read chat by chat', () => {
   const run = (id, chat) => turn(id, { runId: 'r', chat });
   const mixed = [turn('typed'), run('a1', 1), run('b1', 2), run('b2', 2), run('a2', 1), turn('later')];
   assert.deepEqual(inReadingOrder(mixed).map((item) => item.localId), ['typed', 'a1', 'a2', 'b1', 'b2', 'later']);
+  assert.deepEqual([...runsWithChats(mixed)], ['r']);
+  assert.equal(runsWithChats([run('a1', 1), run('b1', 2)]).size, 0);
 });
 
 test('the filters count every reason, and a mark takes an answer off the "worth a look" list', () => {

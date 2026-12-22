@@ -17,7 +17,7 @@ import {
 import { BulkQuestionModal } from '@/components/BulkQuestionModal';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { StatusPill } from '@/components/shell/StatusPill';
-import { inReadingOrder, listFilters, matchesFilter } from '@/lib/answer-list';
+import { inReadingOrder, listFilters, matchesFilter, runsWithChats } from '@/lib/answer-list';
 import { NEW_CHAT_LINE, pause, runName, runPool, type BulkPlan, type BulkQuestion } from '@/lib/bulk-run';
 import { buildChatRequest, validate, type HistoryMessage } from '@/lib/chat-request';
 import { exportConversation, exportTable } from '@/lib/turn-export';
@@ -317,6 +317,7 @@ export function AskWorkbench() {
   };
 
   const filters = useMemo(() => listFilters(ordered), [ordered]);
+  const chatRuns = useMemo(() => runsWithChats(turns), [turns]);
   // The picked answer stays in the list when a new mark takes it out of the filter, until you step on.
   const shown = useMemo(
     () => ordered.filter((turn) => turn.localId === selectedId || matchesFilter(turn, filter)),
@@ -502,6 +503,7 @@ export function AskWorkbench() {
           <TurnList
             turns={shown}
             hiddenCount={turns.length - shown.length}
+            chatRuns={chatRuns}
             selectedId={selectedId}
             onSelect={setSelectedId}
             onPickSample={(question) => void send(question)}

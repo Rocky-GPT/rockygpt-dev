@@ -44,6 +44,7 @@ export function TurnList({
   onPickSample,
   busy = false,
   hiddenCount = 0,
+  chatRuns,
 }: {
   turns: Turn[];
   selectedId?: string;
@@ -52,6 +53,8 @@ export function TurnList({
   busy?: boolean;
   /** Turns that the filter leaves out. */
   hiddenCount?: number;
+  /** Runs that get a heading above each chat. */
+  chatRuns: ReadonlySet<string>;
 }) {
   // Stepping with the arrow keys keeps the picked question in view.
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,7 +103,7 @@ export function TurnList({
   return (
     <div ref={listRef} className="max-h-[55dvh] flex-1 space-y-2 overflow-y-auto p-4 lg:max-h-none">
       {turns.map((turn, index) => {
-        const chat = chatLabel(turns, index);
+        const chat = chatLabel(turns, index, chatRuns);
         return (
           <Fragment key={turn.localId}>
             {chat && <p className="px-1 pt-2 text-[11px] font-semibold text-muted-foreground first:pt-0">{chat}</p>}
@@ -113,14 +116,13 @@ export function TurnList({
 }
 
 /** A heading above the first question of each chat, when a run has chats of more than one question. */
-function chatLabel(turns: Turn[], index: number): string | undefined {
+function chatLabel(turns: Turn[], index: number, chatRuns: ReadonlySet<string>): string | undefined {
   const turn = turns[index];
   const before = turns[index - 1];
   if (!turn.runId) return before?.runId ? 'Asked by hand' : undefined;
-  if (before?.runId === turn.runId && before.chat === turn.chat) return undefined;
-  const run = turns.filter((other) => other.runId === turn.runId);
-  const longest = run.some((other, at) => at > 0 && other.chat === run[at - 1].chat);
-  if (longest) return `Chat ${turn.chat ?? 1}`;
+  if (chatRuns.has(turn.runId)) {
+    return before?.runId === turn.runId && before.chat === turn.chat ? undefined : `Chat ${turn.chat ?? 1}`;
+  }
   return before?.runId === turn.runId ? undefined : 'Each question on its own';
 }
 

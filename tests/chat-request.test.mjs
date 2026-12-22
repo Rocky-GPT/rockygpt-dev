@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  EARLIER_ANSWERS,
+  EARLIER_MESSAGES,
   FAILED_TURN_MESSAGE,
   HISTORY_BYTES,
   HISTORY_CHARACTERS,
   HISTORY_MESSAGES,
+  OLD_ANSWER_CHARACTERS,
   OLD_MESSAGE_CHARACTERS,
   buildChatRequest as body,
   refusesOmittedMessages,
@@ -27,37 +30,57 @@ test('a 30-turn conversation travels whole: Q29 still carries Q4-Q6 (09-29)', ()
   assert.equal('omittedMessages' in sent, false, 'an older Brain rejects unknown keys');
 });
 
-test('past 80 messages the oldest exchanges go, and the Brain is told how many', () => {
+const inTurns = (messages) => messages.every((message, i) => message.role === (i % 2 ? 'assistant' : 'user'));
+const characters = (messages) => messages.reduce((sum, message) => sum + message.content.length, 0);
+
+test('past 80 messages the oldest questions become a list, and the Brain is told how many answers are missing', () => {
   const history = exchanges(45);
   const sent = body(history, 'And now?');
-  assert.ok(sent.messages.length <= HISTORY_MESSAGES);
-  assert.equal(sent.messages[0].role, 'user', 'a conversation opens with a question');
+  assert.equal(sent.messages.length, HISTORY_MESSAGES - 1, 'the list takes two places, and a chat opens with a question');
+  assert.ok(inTurns(sent.messages));
   assert.equal(sent.messages.at(-1).content, 'And now?');
-  assert.equal(sent.omittedMessages, history.length - (sent.messages.length - 1));
-  assert.deepEqual(sent.messages.slice(0, -1), history.slice(sent.omittedMessages));
+  assert.equal(
+    sent.messages[0].content,
+    [EARLIER_MESSAGES, ...Array.from({ length: 7 }, (_, i) => `- Question ${i}`)].join('\n')
+  );
+  assert.equal(sent.messages[1].content, EARLIER_ANSWERS);
+  assert.deepEqual(sent.messages.slice(2, -1), history.slice(14));
+  assert.equal(sent.omittedMessages, 7);
 });
 
-test('an old long answer is clipped and says so, and the latest answer goes whole, as on the student site', () => {
-  const long = 'x'.repeat(5_000);
-  const sent = body(exchanges(2, () => 'Tell me more', () => long), 'Go on');
-  assert.equal(sent.messages[1].content.length, OLD_MESSAGE_CHARACTERS);
-  assert.match(sent.messages[1].content, /rest of this earlier answer not sent\]$/);
-  assert.equal(sent.messages[3].content, long);
+test('the two newest answers keep their quotes, an older one only its own words, as on the student site', () => {
+  const quoted = (i) => `Answer ${i}.\n\n[Page ${i} || Ramapo College](https://www.ramapo.edu/p${i}/)  \n${'quote '.repeat(300)}`;
+  const sent = body(exchanges(3, undefined, quoted), 'Go on');
+  assert.equal(sent.messages[1].content, 'Answer 0.\n[quotes from Page 0 not sent again]');
+  assert.equal(sent.messages[3].content, quoted(1));
+  assert.equal(sent.messages[5].content, quoted(2));
   assert.equal('omittedMessages' in sent, false);
 });
 
-test('past the character budget whole messages go, the oldest first', () => {
-  const history = exchanges(12, () => 'Tell me more', () => 'x'.repeat(5_000));
+test('a long answer is clipped by its age and says so, and the latest answer goes whole', () => {
+  const long = 'x'.repeat(5_000);
+  const sent = body(exchanges(3, () => 'Tell me more', () => long), 'Go on');
+  assert.equal(sent.messages[1].content.length, OLD_ANSWER_CHARACTERS);
+  assert.equal(sent.messages[3].content.length, OLD_MESSAGE_CHARACTERS);
+  for (const i of [1, 3]) assert.match(sent.messages[i].content, /rest of this earlier answer not sent\]$/);
+  assert.equal(sent.messages[5].content, long);
+  assert.equal('omittedMessages' in sent, false);
+});
+
+test('past the character budget the oldest exchanges go, and their questions stay', () => {
+  const history = exchanges(40, (i) => `Tell me more about ${i}`, () => 'x'.repeat(5_000));
   const sent = body(history, 'Go on');
-  assert.ok(sent.messages.reduce((sum, message) => sum + message.content.length, 0) <= HISTORY_CHARACTERS);
-  assert.equal(sent.omittedMessages, history.length - (sent.messages.length - 1));
-  assert.ok(sent.omittedMessages > 0);
+  assert.ok(characters(sent.messages) <= HISTORY_CHARACTERS);
+  assert.ok(inTurns(sent.messages));
+  const text = sent.messages.map((message) => message.content).join('\n');
+  for (let i = 0; i < 40; i += 1) assert.ok(text.includes(`Tell me more about ${i}`));
+  assert.equal(sent.omittedMessages, 40 - sent.messages.filter((message) => message.content.startsWith('x')).length);
 });
 
 test('multibyte history stays under the byte cap the character budget misses (C03)', () => {
   // 22,505 characters but 67,873 JSON bytes: over the Brain's 64 KB body cap.
   const history = exchanges(
-    5,
+    40,
     () => '校'.repeat(500),
     () => '园'.repeat(4_000)
   );
@@ -68,16 +91,19 @@ test('multibyte history stays under the byte cap the character budget misses (C0
   assert.equal(sent.messages[0].role, 'user');
 });
 
-test('the omitted count includes an orphaned answer the window had to drop', () => {
-  // Room for the last answer but not its question: the answer goes too.
+test('a question that leaves no room keeps the start of the one before it, and nothing at all goes when it must', () => {
   const history = [
     { role: 'user', content: 'q'.repeat(3_000) },
     { role: 'assistant', content: 'short' },
   ];
+  // Room for the last answer but not its question: the answer goes, and the question is shortened.
   const next = 'n'.repeat(HISTORY_CHARACTERS - 1_000);
   const sent = body(history, next);
-  assert.deepEqual(sent.messages, [{ role: 'user', content: next }]);
-  assert.equal(sent.omittedMessages, 2);
+  assert.deepEqual(sent.messages.map((message) => message.role), ['user', 'assistant', 'user']);
+  assert.equal(sent.messages[0].content, `${EARLIER_MESSAGES}\n- ${'q'.repeat(299)}…`);
+  assert.equal(sent.omittedMessages, 1);
+  const whole = 'n'.repeat(HISTORY_CHARACTERS);
+  assert.deepEqual(body(history, whole), { messages: [{ role: 'user', content: whole }], omittedMessages: 2 });
 });
 
 test('the outcome is the Brain status, not the HTTP code (09-29)', () => {

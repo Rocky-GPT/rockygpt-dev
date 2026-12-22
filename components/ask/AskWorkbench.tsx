@@ -6,6 +6,8 @@ import {
   ClipboardCopy,
   Download,
   FileDown,
+  Maximize2,
+  Minimize2,
   PanelRightClose,
   PanelRightOpen,
   Trash2,
@@ -54,6 +56,7 @@ export function AskWorkbench() {
   } = useAskSession();
   const [busy, setBusy] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [inspectorWide, setInspectorWide] = useState(false);
   const [bulk, setBulk] = useState<BulkProgress | null>(null);
   const [conversationExportOpen, setConversationExportOpen] = useState(false);
   const [conversationExportStatus, setConversationExportStatus] =
@@ -370,8 +373,25 @@ export function AskWorkbench() {
                 )}
               </div>
             )}
+            {inspectorOpen && (
+              <HeaderButton
+                onClick={() => setInspectorWide((wide) => !wide)}
+                title={inspectorWide ? 'Restore split view' : 'Expand inspector'}
+              >
+                {inspectorWide ? (
+                  <Minimize2 className="h-4 w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" />
+                )}
+              </HeaderButton>
+            )}
             <HeaderButton
-              onClick={() => setInspectorOpen((open) => !open)}
+              onClick={() =>
+                setInspectorOpen((open) => {
+                  if (open) setInspectorWide(false);
+                  return !open;
+                })
+              }
               title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
             >
               {inspectorOpen ? (
@@ -386,9 +406,21 @@ export function AskWorkbench() {
 
       {storageWarning && <p role="status" className="px-5 py-2 text-xs text-amber-300">{storageWarning}</p>}
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col border-border lg:min-h-0 lg:border-r">
+        <div
+          className={
+            inspectorOpen && inspectorWide
+              ? 'hidden'
+              : 'flex min-w-0 flex-1 flex-col border-border lg:min-h-0 lg:border-r'
+          }
+        >
           {bulk && <BulkRunner progress={bulk} />}
-          <TurnList turns={shown} selectedId={selectedId} onSelect={setSelectedId} />
+          <TurnList
+            turns={shown}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onPickSample={(question) => void send(question)}
+            busy={!ready || busy || pendingReply || bulk?.running === true}
+          />
           <Composer
             state={state}
             onChange={(patch) => setState((current) => ({ ...current, ...patch }))}
@@ -402,11 +434,18 @@ export function AskWorkbench() {
         </div>
 
         {inspectorOpen && (
-          <div className="flex w-full shrink-0 flex-col border-t border-border lg:min-h-0 lg:w-[46rem] lg:max-w-[50%] lg:border-t-0">
+          <div
+            className={
+              inspectorWide
+                ? 'flex min-w-0 flex-1 flex-col lg:min-h-0'
+                : 'flex w-full shrink-0 flex-col border-t border-border lg:min-h-0 lg:w-[46rem] lg:max-w-[50%] lg:border-t-0'
+            }
+          >
             <TurnInspector
               turn={selected}
               onPrev={position > 0 ? () => stepTurn(-1) : undefined}
               onNext={position >= 0 && position < turns.length - 1 ? () => stepTurn(1) : undefined}
+              wide={inspectorWide}
             />
           </div>
         )}

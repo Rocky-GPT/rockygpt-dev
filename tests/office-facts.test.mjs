@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countFacts, formatHours, readFacts } from '../lib/office-facts.ts';
+import { absenceText, countFacts, readFacts, readHours, scheduleAbsenceLines } from '../lib/office-facts.ts';
 
 const facts = {
   entity: { id: 'a', kind: 'office', name: 'Admissions' },
@@ -42,21 +42,38 @@ test('a body that is not facts is not read', () => {
   assert.equal(readFacts(facts), facts);
 });
 
-test('hours read as weekday spans with the published note, and anything else falls back', () => {
-  const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => ({ day, hours: '8:30am-4:30pm' }))
-    .concat([{ day: 'Saturday', hours: 'Hours unavailable' }, { day: 'Sunday', hours: 'Hours unavailable' }]);
-  assert.equal(
-    formatHours({ schedule: 'Registrar', days: week, notes: ['Fall/Spring Hours: 8:30 A.M. - 4:30 P.M.'] }),
-    'Registrar. Monday to Friday: 8:30am-4:30pm; Saturday and Sunday: Hours unavailable. Published note: Fall/Spring Hours: 8:30 A.M. - 4:30 P.M.',
-  );
-  assert.equal(formatHours({ days: [{ day: 'Monday', hours: '24 hours' }] }), 'Monday: 24 hours');
-  assert.equal(formatHours('8:30'), null);
-  assert.equal(formatHours({ days: [{ day: 'Monday' }] }), null);
+test('hours read as weekday spans with published notes, and invalid shapes return null', () => {
+  const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    .map((day) => ({ day, hours: '8:30am-4:30pm' }))
+    .concat([
+      { day: 'Saturday', hours: 'Hours unavailable' },
+      { day: 'Sunday', hours: 'Hours unavailable' },
+    ]);
+  const parsed = readHours({
+    schedule: 'Registrar',
+    days: week,
+    notes: ['Fall/Spring Hours: 8:30 A.M. - 4:30 P.M.'],
+  });
+  assert.equal(parsed.schedule, 'Registrar');
+  assert.deepEqual(parsed.runs, [
+    { days: 'Monday to Friday', periods: [{ label: null, time: '8:30am-4:30pm' }] },
+    { days: 'Saturday and Sunday', periods: [{ label: null, time: 'Hours unavailable' }] },
+  ]);
+  assert.deepEqual(parsed.notes, ['Fall/Spring Hours: 8:30 A.M. - 4:30 P.M.']);
+  assert.equal(readHours('8:30'), null);
+  assert.equal(readHours({ days: [{ day: 'Monday' }] }), null);
 });
 
-test('a weekday with no record is never inside an hours span', () => {
-  const days = [['Monday', '9am-5pm'], ['Tuesday', '9am-5pm'], ['Thursday', '9am-5pm']].map(([day, hours]) => ({ day, hours }));
-  assert.equal(formatHours({ days }), 'Monday and Tuesday: 9am-5pm; Thursday: 9am-5pm');
-  const gap = [['Monday', 'x'], ['Wednesday', 'x'], ['Friday', 'x']].map(([day, hours]) => ({ day, hours }));
-  assert.equal(formatHours({ days: gap }), 'Monday: x; Wednesday: x; Friday: x');
+test('absence helpers format scope and schedule omissions', () => {
+  assert.equal(
+    absenceText({ scope: 'campus_wide', reason: 'Not listed on page', current: false }),
+    'Scope: campus wide. Not listed on page. Review is not current'
+  );
+  assert.deepEqual(
+    scheduleAbsenceLines({
+      validity_absence: { valid_until: { status: 'not_published', reason: 'No end date posted' } },
+      days: [{ day: 'Sunday', status: 'not_published', absence: { scope: 'weekly', reason: 'Closed' } }],
+    }),
+    ['End date: Not published. No end date posted', 'Scope: weekly. Closed']
+  );
 });

@@ -56,3 +56,21 @@ test('the bar never adds up to more than the whole allowance', () => {
   assert.equal(full.settled + full.held + full.run, 100);
   assert.equal(full.run, 0);
 });
+
+test('v4 snake_case budget payloads read into dollars', () => {
+  const v4 = readBudget({
+    month: '2026-12-01',
+    cap_nusd: 15_000_000_000,
+    extra_nusd: 0,
+    remaining_nusd: 12_500_000_000,
+    settled_nusd: 2_000_000_000,
+    reserved_nusd: 400_000_000,
+    uncertain_nusd: 100_000_000,
+    paused: false,
+  });
+  assert.equal(v4.allowance, 15);
+  assert.equal(v4.cap, 15);
+  assert.equal(v4.settled, 2);
+  assert.equal(v4.held, 0.5);
+  assert.equal(v4.left, 12.5);
+});

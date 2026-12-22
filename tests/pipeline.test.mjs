@@ -122,3 +122,79 @@ test('who decided the reply and the kind of emergency are said when the Brain sa
   const stages = byId(pipelineStages(input({ answer: 'Call 911.', trace: [], metrics: { decidedBy: 'phrase_floor', situation: 'medical', modelCalls: 0 } })));
   assert.deepEqual(stages.model.details.map((d) => `${d.label}=${d.value}`), ['model calls=0', 'decided by=phrase floor', 'kind of emergency=medical']);
 });
+
+test('a v4 Brain trace object drops v3 Fact Packet stages and emits the 5 v4 stages', () => {
+  const raw = {
+    answer: 'The Registrar is in D-224.',
+    status: 'answered',
+    citations: [{ id: 'c1', title: 'Registrar', url: 'https://www.ramapo.edu/registrar/' }],
+    requestId: 'req-v4-1',
+    model: 'gpt-6-luna',
+    release_version: '20261213T163524Z-refresh',
+    trace: {
+      path: 'agent',
+      tools: [
+        { tool: 'lookup_entity', args: '{"query":"Registrar"}' },
+        { tool: 'search_campus', args: { query: 'registrar room' } },
+      ],
+      calls_made: 2,
+      spent_nusd: 1_500_000,
+      pricing_multiplier: 1,
+    },
+  };
+  const stages = pipelineStages(input(raw, { latencyMs: 1240, requestId: 'req-v4-1' }));
+  assert.deepEqual(stages.map((s) => s.id), ['question', 'model', 'lookup', 'answer', 'metadata']);
+  const s = byId(stages);
+  assert.equal(s.worked_out, undefined);
+  assert.equal(s.packet, undefined);
+  assert.equal(s.writer_input, undefined);
+  assert.equal(s.model.title, 'Model / Order');
+  assert.equal(s.model.doer, 'AI model');
+  assert.match(s.model.summary, /lookup_entity\(“Registrar”\); search_campus\(“registrar room”\)/);
+  assert.equal(s.lookup.title, 'Tool Lookups');
+  assert.equal(s.lookup.summary, '2 tool lookups executed.');
+  assert.equal(s.answer.title, 'Answer / Citations');
+  assert.match(s.answer.summary, /1 citation/);
+  assert.equal(s.answer.open, 'answer');
+  assert.equal(s.metadata.title, 'Cost / Latency / Release');
+  assert.equal(s.metadata.summary, 'Cost $0.0015 · Latency 1.24 s · Release 20261213T163524Z-refresh');
+});
+
+test('a v4 safety or grounding-rejected trace reports plain code and rejection details', () => {
+  const safety = byId(
+    pipelineStages(
+      input({
+        answer: 'Call 911.',
+        status: 'partial',
+        citations: [],
+        model: 'code-safety',
+        release_version: '20261213T163524Z-refresh',
+        trace: { path: 'safety', situation: 'medical', llm_calls: 0 },
+      })
+    )
+  );
+  assert.deepEqual(Object.keys(safety), ['question', 'model', 'lookup', 'answer', 'metadata']);
+  assert.equal(safety.model.doer, 'plain code');
+  assert.equal(safety.lookup.state, 'skipped');
+
+  const rejected = byId(
+    pipelineStages(
+      input({
+        answer: 'I couldn’t verify that in campus records.',
+        status: 'unavailable',
+        citations: [],
+        model: 'gpt-6-luna',
+        release_version: '20261213T163524Z-refresh',
+        trace: {
+          path: 'agent',
+          tools: [{ tool: 'search_campus', args: { query: 'unknown' } }],
+          calls_made: 1,
+          spent_nusd: 500_000,
+          reason: 'grounding_rejected',
+        },
+      })
+    )
+  );
+  assert.match(rejected.answer.summary, /Grounding check rejected/);
+  assert.ok(rejected.answer.details.some((d) => d.label === 'grounding' && d.value === 'rejected'));
+});

@@ -1,7 +1,7 @@
 /** Resolve the Brain service address. */
 
 const LOCAL_BRAIN_URL = 'http://127.0.0.1:8000';
-const PRODUCTION_BRAIN_URL = 'https://rockygpt-brain.onrender.com';
+const PRODUCTION_BRAIN_URL = 'https://rockygpt-brain-cv6uawphqa-ue.a.run.app';
 
 export interface ServiceAddress {
   url: string | null;

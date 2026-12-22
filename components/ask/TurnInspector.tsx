@@ -23,10 +23,12 @@ export function TurnInspector({
   turn,
   onPrev,
   onNext,
+  wide = false,
 }: {
   turn?: Turn;
   onPrev?: () => void;
   onNext?: () => void;
+  wide?: boolean;
 }) {
   const { inspectorTab: tab, setInspectorTab: setTab } = useAskSession();
   const tabBar = useRef<HTMLDivElement>(null);
@@ -114,7 +116,12 @@ export function TurnInspector({
       <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
         {shown === 'answer' && <AnswerTab turn={turn} />}
         {shown === 'pipeline' && (
-          <PipelineTab turn={turn} tabs={tabs.map((item) => item.id)} onOpen={setTab} />
+          <PipelineTab
+            turn={turn}
+            tabs={tabs.map((item) => item.id)}
+            onOpen={setTab}
+            wide={wide}
+          />
         )}
         {shown === 'sources' &&
           (citations.length > 0 ? (

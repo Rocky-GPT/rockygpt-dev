@@ -2,15 +2,23 @@
  * @module lib/pipeline
  * The stages a turn went through, read from what the Brain sent back for it: who did each one (the
  * AI model or plain code), what it produced and how long it took. Every line is a field of the
- * response; this only reads, it decides nothing. The details of a stage stay in their own tab, and
- * each stage says which.
+ * response; this only reads, it decides nothing.
  */
 
 import { brainMetrics, brainTrace } from './brain-metrics.ts';
 import { derivedText, factPacketOf, replacedFactIds, writerInputOf } from './fact-packet.ts';
 import type { InspectorTab } from './inspector-tabs.ts';
 
-export type StageId = 'question' | 'model' | 'lookup' | 'worked_out' | 'packet' | 'writer_input' | 'writer';
+export type StageId =
+  | 'question'
+  | 'model'
+  | 'lookup'
+  | 'answer'
+  | 'metadata'
+  | 'worked_out'
+  | 'packet'
+  | 'writer_input'
+  | 'writer';
 export type Doer = 'student' | 'AI model' | 'plain code' | 'not built';
 /** `not_built` is a stage the design has and the Brain does not run yet. */
 export type StageState = 'done' | 'skipped' | 'failed' | 'not_built';
@@ -35,12 +43,22 @@ export interface PipelineInput {
   failure?: string;
   /** Microseconds per kind of work, when the turn was timed. */
   totalsUs?: Partial<Record<'model' | 'ledger' | 'lookup' | 'brain' | 'network' | 'unrecorded', number>>;
+  /** Measured total browser duration in microseconds. */
+  totalUs?: number;
+  /** Measured total browser duration in milliseconds. */
+  latencyMs?: number;
+  requestId?: string;
 }
 
 type Json = Record<string, unknown>;
 
 function isRecord(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function rawPayload(raw: Json | undefined): Json | undefined {
+  if (!raw) return undefined;
+  return isRecord(raw.upstreamResponse) ? raw.upstreamResponse : raw;
 }
 
 const size = (value: unknown): number => JSON.stringify(value).length;
@@ -59,7 +77,29 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The order the model wrote for one lookup: what, of which office, for which day. */
+function formatCost(nusd: number): string {
+  const usd = nusd / 1_000_000_000;
+  if (usd === 0) return '$0.0000';
+  return usd >= 0.001 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(6)}`;
+}
+
+function v4OrderSummary(call: Json): string {
+  const tool = typeof call.tool === 'string' ? call.tool : 'tool';
+  const args = isRecord(call.arguments) ? call.arguments : {};
+  const preview =
+    typeof args.query === 'string'
+      ? `“${clip(args.query, 40)}”`
+      : typeof args.url === 'string'
+        ? clip(args.url, 40)
+        : typeof args.kind === 'string'
+          ? args.kind
+          : typeof args.category === 'string'
+            ? args.category
+            : Object.values(args).find((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  return preview ? `${tool}(${preview})` : `${tool}()`;
+}
+
+/** The order the model wrote for one legacy lookup: what, of which office, for which day. */
 function orderText(call: Json): string {
   const args = isRecord(call.arguments) ? call.arguments : {};
   const fields = Array.isArray(args.fields) ? args.fields.filter((f): f is string => typeof f === 'string') : [];
@@ -80,9 +120,177 @@ function endText(call: Json): string {
   return office && call.status === 'ok' ? office : `${office ? `${office}, ` : ''}${status}`;
 }
 
+function v4PipelineStages(input: PipelineInput, payload: Json, traceObj: Json): PipelineStage[] {
+  const calls = (brainTrace(input.raw) ?? []).filter(isRecord);
+  const citations = Array.isArray(payload.citations) ? payload.citations : [];
+  const answer = typeof payload.answer === 'string' ? payload.answer : '';
+  const status = typeof payload.status === 'string' ? payload.status : undefined;
+  const path = typeof traceObj.path === 'string' ? traceObj.path : 'agent';
+  const codeOnlyPath =
+    path === 'safety' || path === 'safety_busy' || path === 'safety_store_unavailable' || path === 'store_unavailable';
+  const groundingRejected = traceObj.reason === 'grounding_rejected';
+  const modelCalls =
+    typeof traceObj.calls_made === 'number'
+      ? traceObj.calls_made
+      : typeof traceObj.llm_calls === 'number'
+        ? traceObj.llm_calls
+        : undefined;
+  const spentNusd = typeof traceObj.spent_nusd === 'number' ? traceObj.spent_nusd : undefined;
+  const pricingMultiplier =
+    typeof traceObj.pricing_multiplier === 'number' ? traceObj.pricing_multiplier : undefined;
+  const releaseVersion = typeof payload.release_version === 'string' ? payload.release_version : undefined;
+  const requestId =
+    input.requestId ?? (typeof payload.requestId === 'string' ? payload.requestId : undefined);
+  const latencyUs =
+    typeof input.totalUs === 'number'
+      ? input.totalUs
+      : typeof input.latencyMs === 'number'
+        ? Math.round(input.latencyMs * 1_000)
+        : undefined;
+
+  const stages: PipelineStage[] = [];
+
+  stages.push({
+    id: 'question',
+    title: 'Question',
+    doer: 'student',
+    state: 'done',
+    summary: `“${clip(input.question, 90)}”`,
+    details:
+      input.earlierMessages > 0
+        ? [{ label: 'earlier messages sent with it', value: String(input.earlierMessages) }]
+        : [],
+    open: 'raw',
+  });
+
+  const modelDetails: Array<{ label: string; value: string }> = [];
+  if (typeof payload.model === 'string') modelDetails.push({ label: 'model', value: payload.model });
+  modelDetails.push({ label: 'path', value: path.replaceAll('_', ' ') });
+  if (modelCalls !== undefined) modelDetails.push({ label: 'model calls', value: String(modelCalls) });
+  if (typeof traceObj.situation === 'string') {
+    modelDetails.push({ label: 'situation', value: traceObj.situation.replaceAll('_', ' ') });
+  }
+  if (typeof traceObj.reason === 'string') {
+    modelDetails.push({ label: 'reason', value: traceObj.reason.replaceAll('_', ' ') });
+  }
+  if (typeof traceObj.error === 'string') {
+    modelDetails.push({ label: 'error', value: traceObj.error.replaceAll('_', ' ') });
+  }
+
+  let modelSummary = 'Answered directly without calling tools.';
+  if (path === 'safety' || path === 'safety_busy' || path === 'safety_store_unavailable') {
+    modelSummary = 'Safety rules handled this reply with no model call.';
+  } else if (path === 'store_unavailable') {
+    modelSummary = 'Campus store was unavailable; no model call was made.';
+  } else if (path === 'safety_fallback') {
+    modelSummary = 'Safety fallback used after the model could not verify an answer.';
+  } else if (path === 'error') {
+    modelSummary =
+      typeof traceObj.error === 'string'
+        ? `Turn stopped with ${traceObj.error.replaceAll('_', ' ')}.`
+        : input.failure
+          ? clip(input.failure, 140)
+          : 'The turn failed before finishing.';
+  } else if (calls.length > 0) {
+    modelSummary = `Ordered ${calls.map(v4OrderSummary).join('; ')}`;
+  }
+
+  stages.push({
+    id: 'model',
+    title: 'Model / Order',
+    doer: codeOnlyPath ? 'plain code' : 'AI model',
+    state: path === 'error' || (input.failed && calls.length === 0) ? 'failed' : 'done',
+    summary: modelSummary,
+    details: modelDetails,
+  });
+
+  const toolNames = [
+    ...new Set(calls.map((call) => (typeof call.tool === 'string' ? call.tool : 'tool'))),
+  ];
+  stages.push({
+    id: 'lookup',
+    title: 'Tool Lookups',
+    doer: 'plain code',
+    state: calls.length > 0 ? 'done' : 'skipped',
+    summary:
+      calls.length > 0
+        ? `${plural(calls.length, 'tool lookup', 'tool lookups')} executed.`
+        : 'No tool lookups were run.',
+    details: toolNames.length > 0 ? [{ label: 'tools', value: toolNames.join(', ') }] : [],
+  });
+
+  const answerDetails: Array<{ label: string; value: string }> = [];
+  if (status) answerDetails.push({ label: 'status', value: status.replaceAll('_', ' ') });
+  answerDetails.push({ label: 'citations', value: String(citations.length) });
+  if (groundingRejected) answerDetails.push({ label: 'grounding', value: 'rejected' });
+
+  let answerSummary = 'No answer text in this response.';
+  if (groundingRejected) {
+    answerSummary = 'Grounding check rejected the draft; returned safe fallback.';
+  } else if (input.failed || path === 'error') {
+    answerSummary = answer !== '' ? `Fallback reply (${status ?? 'error'}).` : 'No answer text in this response.';
+  } else if (answer !== '') {
+    answerSummary =
+      citations.length > 0
+        ? `Published verified answer with ${plural(citations.length, 'citation', 'citations')}.`
+        : 'Published answer with no citations.';
+  }
+
+  stages.push({
+    id: 'answer',
+    title: 'Answer / Citations',
+    doer: 'plain code',
+    state: input.failed || path === 'error' ? 'failed' : answer !== '' ? 'done' : 'skipped',
+    summary: answerSummary,
+    details: answerDetails,
+    open: 'answer',
+  });
+
+  const metaParts: string[] = [];
+  const metaDetails: Array<{ label: string; value: string }> = [];
+  if (spentNusd !== undefined) {
+    const cost = formatCost(spentNusd);
+    metaParts.push(`Cost ${cost}`);
+    metaDetails.push({ label: 'cost', value: cost });
+  }
+  if (pricingMultiplier !== undefined) {
+    metaDetails.push({ label: 'pricing multiplier', value: `${pricingMultiplier}×` });
+  }
+  if (latencyUs !== undefined) {
+    const latency = pipelineTime(latencyUs);
+    metaParts.push(`Latency ${latency}`);
+    metaDetails.push({ label: 'latency', value: latency });
+  }
+  if (releaseVersion) {
+    metaParts.push(`Release ${releaseVersion}`);
+    metaDetails.push({ label: 'release', value: releaseVersion });
+  }
+  if (requestId) {
+    metaDetails.push({ label: 'request id', value: requestId });
+  }
+
+  stages.push({
+    id: 'metadata',
+    title: 'Cost / Latency / Release',
+    doer: 'plain code',
+    state: 'done',
+    summary: metaParts.length > 0 ? metaParts.join(' · ') : 'No cost, latency, or release metadata reported.',
+    details: metaDetails,
+    open: 'raw',
+  });
+
+  return stages;
+}
+
 /** The stages of one turn, in the order they ran. */
 export function pipelineStages(input: PipelineInput): PipelineStage[] {
   const { raw, totalsUs } = input;
+  const payload = rawPayload(raw);
+  const traceObj = payload ? (isRecord(payload.trace) ? payload.trace : undefined) : undefined;
+  if (payload && traceObj) {
+    return v4PipelineStages(input, payload, traceObj);
+  }
+
   const metrics = brainMetrics(raw);
   const calls = (brainTrace(raw) ?? []).filter(isRecord);
   const orders = calls.filter((call) => isRecord(call.arguments) && call.tool !== 'emergency_contacts');
@@ -103,7 +311,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
     open: 'raw',
   });
 
-  // The model reads the message and fills in an order slip: what to look up, and nothing more.
   const model: PipelineStage = {
     id: 'model',
     title: 'Order slip',
@@ -138,8 +345,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
   if (totalsUs?.ledger) model.details.push({ label: 'spending ledger time', value: pipelineTime(totalsUs.ledger) });
   stages.push(model);
 
-  // Code walks Ramapo → Offices → the office and reads its published records. The cards under this
-  // stage in the tab show each walk in full.
   const traced = brainTrace(raw) !== undefined;
   const lookup: PipelineStage = {
     id: 'lookup',
@@ -159,7 +364,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
   if (calls.length > 0 && totalsUs?.lookup) lookup.details.push({ label: 'lookup time', value: pipelineTime(totalsUs.lookup) });
   stages.push(lookup);
 
-  // Code works out what the writer would otherwise have to: today the day that was asked.
   const worked: PipelineStage = {
     id: 'worked_out',
     title: 'Worked out',
@@ -175,7 +379,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
   };
   stages.push(worked);
 
-  // Code builds the Fact Packet and checks it before anything may be written from it.
   const counts = packet
     ? [
         [packet.facts.filter((fact) => !fact.purpose).length, 'fact', 'facts'],
@@ -207,7 +410,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
   if (packet && totalsUs?.brain) built.details.push({ label: 'Brain code time, all code stages', value: pipelineTime(totalsUs.brain) });
   stages.push(built);
 
-  // Code cuts the packet down to what a writer needs to say.
   const cut: PipelineStage = {
     id: 'writer_input',
     title: 'Writer input',
@@ -232,8 +434,6 @@ export function pipelineStages(input: PipelineInput): PipelineStage[] {
   }
   stages.push(cut);
 
-  // A writer, a template or an LLM, turns that into words. It is not built: today's text answers
-  // come from the older renderer, which does not read the packet.
   const writer: PipelineStage =
     answer !== ''
       ? {

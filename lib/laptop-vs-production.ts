@@ -182,7 +182,12 @@ export function readReply(
     status: typeof reply?.status === 'string' ? reply.status : null,
     answer,
     citations: citations(reply?.citations),
-    datasetVersion: typeof reply?.datasetVersion === 'string' ? reply.datasetVersion : null,
+    datasetVersion:
+      typeof reply?.release_version === 'string'
+        ? reply.release_version
+        : typeof reply?.datasetVersion === 'string'
+          ? reply.datasetVersion
+          : null,
     requestId: typeof reply?.requestId === 'string' ? reply.requestId : null,
     error: ok ? null : errorText(status, reply),
     raw: body ?? null,

@@ -28,6 +28,14 @@ test('a JSON reply is read into its answer, status, sources and release', () => 
   assert.equal(result.datasetVersion, 'v2-20261102040147');
   assert.deepEqual(result.citations, [{ title: 'Registrar', url: 'https://www.ramapo.edu/registrar/' }]);
   assert.equal(result.error, null);
+  const v4 = readReply(
+    'production-brain',
+    200,
+    'application/json',
+    body({ datasetVersion: undefined, release_version: '20261213T163524Z-refresh' }),
+    1.2
+  );
+  assert.equal(v4.datasetVersion, '20261213T163524Z-refresh');
 });
 
 test("a site's event stream is read from its result event, and its inner status wins", () => {

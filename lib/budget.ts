@@ -35,12 +35,15 @@ function count(value: unknown): number {
 export function readBudget(body: unknown): Budget | null {
   if (!body || typeof body !== 'object') return null;
   const raw = body as Record<string, unknown>;
-  const allowance = dollars(raw.allowanceNusd);
-  const cap = dollars(raw.capNusd);
-  const extra = dollars(raw.extraNusd);
-  const settled = dollars(raw.settledNusd);
-  const held = dollars(raw.heldNusd);
-  const left = dollars(raw.leftNusd);
+  const cap = dollars(raw.capNusd ?? raw.cap_nusd);
+  const extra = dollars(raw.extraNusd ?? raw.extra_nusd);
+  const settled = dollars(raw.settledNusd ?? raw.settled_nusd);
+  const reserved = dollars(raw.reserved_nusd);
+  const uncertain = dollars(raw.uncertain_nusd);
+  const held = dollars(raw.heldNusd) ?? (reserved !== null && uncertain !== null ? reserved + uncertain : null);
+  const allowance =
+    dollars(raw.allowanceNusd) ?? (cap !== null && extra !== null ? cap + extra : null);
+  const left = dollars(raw.leftNusd ?? raw.remaining_nusd);
   if (allowance === null || cap === null || extra === null || settled === null || held === null || left === null) {
     return null;
   }

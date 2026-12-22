@@ -40,7 +40,7 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('answer');
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('pipeline');
   const [ready, setReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string>();
   const restoredOnce = useRef(false);

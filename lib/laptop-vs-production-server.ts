@@ -186,6 +186,6 @@ export function wayAddresses(): Record<WayId, string> {
     'laptop-site': `${siteUrl('laptop-site')}/api/chat`,
     'live-site': `${siteUrl('live-site')}/api/chat`,
     'laptop-brain': `${brainAddress().url ?? 'BRAIN_URL not set'}/v1/chat`,
-    'production-brain': 'Render /v1/chat (token from 1Password)',
+    'production-brain': 'Cloud Run /v1/chat (token from 1Password)',
   };
 }

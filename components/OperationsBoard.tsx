@@ -6,6 +6,12 @@ import { StatusPill, type PillTone } from '@/components/shell/StatusPill';
 
 interface ProbeBody {
   status?: string;
+  release_version?: string;
+  store?: boolean;
+  sync_ok?: boolean;
+  vectors?: boolean;
+  query_embeddings?: boolean;
+  ledger?: boolean;
   error?: string;
   reason?: string;
 }
@@ -34,6 +40,11 @@ async function probe(path: string): Promise<Probe> {
   } catch (error) {
     return { reached: false, problem: error instanceof Error ? error.message : String(error) };
   }
+}
+
+function boolText(value: boolean | undefined, trueLabel = 'yes', falseLabel = 'no'): string {
+  if (typeof value !== 'boolean') return '—';
+  return value ? trueLabel : falseLabel;
 }
 
 export function OperationsBoard() {
@@ -72,9 +83,9 @@ export function OperationsBoard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <ProbeCard title="Brain readiness" expected="ready" probe={readiness} />
-        <ProbeCard title="Brain health" expected="ok" probe={health} />
-        <CurrentSurfaceCard />
+        <ReadinessCard probe={readiness} />
+        <VectorStatusCard probe={readiness} />
+        <HealthCard probe={health} />
       </div>
     </div>
   );
@@ -102,40 +113,83 @@ function Card({
   );
 }
 
-function ProbeCard({
-  title,
-  expected,
-  probe,
-}: {
-  title: string;
-  expected: string;
-  probe: Probe | null;
-}) {
-  if (!probe) return <Card title={title} tone="idle" pill="Checking…" />;
+function ReadinessCard({ probe }: { probe: Probe | null }) {
+  if (!probe) return <Card title="Brain readiness" tone="idle" pill="Checking…" />;
   if (!probe.reached) {
     return (
-      <Card title={title} tone="bad" pill={probe.misconfigured ? 'Misconfigured' : 'Unreachable'}>
+      <Card
+        title="Brain readiness"
+        tone="bad"
+        pill={probe.misconfigured ? 'Misconfigured' : 'Unreachable'}
+      >
         <p className="font-mono">{probe.problem}</p>
       </Card>
     );
   }
 
-  const ok = probe.httpStatus === 200 && probe.body?.status === expected;
+  const body = probe.body;
+  const ok = probe.httpStatus === 200 && body?.status === 'ready';
   return (
-    <Card title={title} tone={ok ? 'ok' : 'bad'} pill={ok ? 'Ready' : 'Unexpected'}>
+    <Card title="Brain readiness" tone={ok ? 'ok' : 'bad'} pill={ok ? 'Ready' : 'Not ready'}>
       <Row label="HTTP" value={String(probe.httpStatus)} />
-      <Row label="status" value={probe.body?.status ?? '—'} />
+      <Row label="status" value={body?.status ?? '—'} />
+      <Row label="release" value={body?.release_version ?? '—'} />
+      <Row label="store" value={boolText(body?.store, 'ready', 'unavailable')} />
+      <Row label="sync" value={boolText(body?.sync_ok, 'ok', 'failed')} />
+      <Row label="ledger" value={boolText(body?.ledger, 'ready', 'unavailable')} />
     </Card>
   );
 }
 
-function CurrentSurfaceCard() {
+function VectorStatusCard({ probe }: { probe: Probe | null }) {
+  if (!probe) return <Card title="Vectors & embeddings" tone="idle" pill="Checking…" />;
+  if (!probe.reached) {
+    return (
+      <Card
+        title="Vectors & embeddings"
+        tone="bad"
+        pill={probe.misconfigured ? 'Misconfigured' : 'Unavailable'}
+      >
+        <p className="font-mono">{probe.problem}</p>
+      </Card>
+    );
+  }
+
+  const vectors = probe.body?.vectors;
+  const queryEmbeddings = probe.body?.query_embeddings;
+  const hybrid = vectors === true && queryEmbeddings === true;
+  const hasAny = typeof vectors === 'boolean' || typeof queryEmbeddings === 'boolean';
+  const tone: PillTone = !hasAny ? 'idle' : hybrid ? 'ok' : 'warn';
+  const pill = !hasAny ? 'Unknown' : hybrid ? 'Hybrid' : 'Lexical only';
+
   return (
-    <Card title="Brain surface" tone="idle" pill="HTTP">
-      <Row label="Probes" value="GET /health, /readiness" />
-      <Row label="Chat" value="POST /v1/chat" />
-      <Row label="Facts" value="GET /v1/entities/{id}/facts" />
-      <p className="pt-1">/openapi.json lists the public routes; a development Brain also serves three /v1/dev/* routes it hides.</p>
+    <Card title="Vectors & embeddings" tone={tone} pill={pill}>
+      <Row label="vectors" value={boolText(vectors, 'loaded', 'not loaded')} />
+      <Row label="query embeddings" value={boolText(queryEmbeddings, 'enabled', 'disabled')} />
+      <Row label="retrieval" value={!hasAny ? '—' : hybrid ? 'hybrid (lexical + vector)' : 'lexical only'} />
+    </Card>
+  );
+}
+
+function HealthCard({ probe }: { probe: Probe | null }) {
+  if (!probe) return <Card title="Brain health" tone="idle" pill="Checking…" />;
+  if (!probe.reached) {
+    return (
+      <Card
+        title="Brain health"
+        tone="bad"
+        pill={probe.misconfigured ? 'Misconfigured' : 'Unreachable'}
+      >
+        <p className="font-mono">{probe.problem}</p>
+      </Card>
+    );
+  }
+
+  const ok = probe.httpStatus === 200 && probe.body?.status === 'ok';
+  return (
+    <Card title="Brain health" tone={ok ? 'ok' : 'bad'} pill={ok ? 'Healthy' : 'Unexpected'}>
+      <Row label="HTTP" value={String(probe.httpStatus)} />
+      <Row label="status" value={probe.body?.status ?? '—'} />
     </Card>
   );
 }

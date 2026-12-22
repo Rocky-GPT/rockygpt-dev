@@ -19,3 +19,27 @@ test('metrics are read from a good turn and from a failed turn, and absent when 
   assert.equal(brainMetrics({ answer: 'x' }), undefined);
   assert.equal(brainMetrics(undefined), undefined);
 });
+
+test('v4 Brain trace objects normalize into lookup cards and metrics', () => {
+  const payload = {
+    answer: 'Registrar Office — D-224',
+    model: 'gpt-6-luna',
+    release_version: '20261213T163524Z-refresh',
+    trace: {
+      path: 'agent',
+      tools: [{ tool: 'lookup_entity', args: '{"query":"Registrar"}' }],
+      calls_made: 2,
+      spent_nusd: 1_500_000,
+    },
+  };
+  assert.deepEqual(brainTrace(payload), [
+    { tool: 'lookup_entity', arguments: { query: 'Registrar' }, status: 'ok' },
+  ]);
+  assert.deepEqual(brainMetrics(payload), {
+    decidedBy: 'agent',
+    modelCalls: 2,
+    spentUsd: 0.0015,
+    model: 'gpt-6-luna',
+    releaseVersion: '20261213T163524Z-refresh',
+  });
+});

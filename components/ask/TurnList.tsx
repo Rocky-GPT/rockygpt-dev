@@ -4,16 +4,21 @@ import { useEffect, useRef } from 'react';
 import { AlertCircle, Check, CircleDashed, Loader2, ShieldAlert } from 'lucide-react';
 import { factPacketOf, packetSummary } from '@/lib/fact-packet';
 import { plainPreview } from '@/lib/markdown-preview';
+import { PLAYGROUND_SAMPLES } from '@/lib/playground-flow';
 import type { Turn } from './types';
 
 export function TurnList({
   turns,
   selectedId,
   onSelect,
+  onPickSample,
+  busy = false,
 }: {
   turns: Turn[];
   selectedId?: string;
   onSelect: (localId: string) => void;
+  onPickSample?: (question: string) => void;
+  busy?: boolean;
 }) {
   // Stepping with the arrow keys keeps the picked question in view.
   const listRef = useRef<HTMLDivElement>(null);
@@ -26,11 +31,31 @@ export function TurnList({
 
   if (turns.length === 0) {
     return (
-      <div className="flex flex-1 items-center justify-center p-8 text-center">
-        <p className="max-w-sm text-sm leading-6 text-muted-foreground">
-          Nothing asked yet. Every turn you send is kept whole — the exact request, the exact
-          response bytes, and the latency — so you can compare two of them.
+      <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+        <p className="max-w-md text-sm leading-6 text-muted-foreground">
+          Nothing asked yet. Ask any Ramapo question (and follow-ups) below or start with a quick
+          test case to inspect every tree shelf, lookup preview, and verdict in the Pipeline tab.
         </p>
+        {onPickSample && (
+          <div className="mt-5 grid w-full max-w-xl grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+            {PLAYGROUND_SAMPLES.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                disabled={busy}
+                onClick={() => onPickSample(sample.question)}
+                className="rounded-xl border border-border bg-neutral-900/60 p-3 transition-colors hover:border-sky-400/60 hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-sky-300">{sample.badge}</span>
+                  <span className="text-[11px] text-muted-foreground">Try live →</span>
+                </div>
+                <p className="mt-1 text-xs font-medium text-foreground">{sample.question}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">{sample.caption}</p>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

@@ -1,8 +1,6 @@
 'use client';
 
-import Link from 'next/link';
 import { brainTrace } from '@/lib/brain-metrics';
-import { campusGraphHref } from '@/lib/campus-graph-link';
 import { factPacketOf } from '@/lib/fact-packet';
 import type { Turn } from './types';
 import { PacketSteps } from './PacketSteps';
@@ -34,35 +32,18 @@ export function LookupCards({ turn }: { turn: Turn }) {
   );
 }
 
-/** The nodes one lookup walked, each a link to its published data in Campus Graph. */
+/** The nodes one lookup walked, when a legacy trace includes a path. */
 function PathTrail({ call }: { call: Record<string, unknown> }) {
   const path = Array.isArray(call.path) ? call.path.filter(isRecordValue) : [];
   if (path.length === 0) return null;
-  const args = isRecordValue(call.arguments) ? call.arguments : undefined;
-  const fields = Array.isArray(args?.fields)
-    ? args.fields.filter((field): field is string => typeof field === 'string') : undefined;
   return (
     <ol aria-label="Path walked" className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
       {path.map((node, nodeIndex) => (
         <li key={String(node.id)} className="flex min-w-0 items-center gap-2">
           {nodeIndex > 0 && <span aria-hidden="true" className="text-muted-foreground">→</span>}
-          {typeof node.id === 'string' && typeof call.dataset_version === 'string'
-            && typeof call.identity_hash === 'string' ? (
-            <Link
-              href={campusGraphHref(node.id, call.dataset_version, call.identity_hash,
-                typeof call.as_of === 'string' ? call.as_of : undefined, fields)}
-              prefetch={false}
-              title="Open this node in Campus Graph"
-              className="break-words rounded border border-sky-400/30 px-2 py-1 text-sky-400 hover:bg-sky-400/10 hover:underline"
-            >
-              {typeof node.label === 'string' ? node.label : node.id}
-              <span className="sr-only"> — open in Campus Graph</span>
-            </Link>
-          ) : (
-            <span className="break-words rounded border border-border px-2 py-1">
-              {typeof node.label === 'string' ? node.label : String(node.id)}
-            </span>
-          )}
+          <span className="break-words rounded border border-border px-2 py-1">
+            {typeof node.label === 'string' ? node.label : String(node.id)}
+          </span>
         </li>
       ))}
     </ol>

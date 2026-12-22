@@ -131,8 +131,9 @@ test('estimate: answers, dollars, minutes at the Brain\'s pace, loud over $1', (
   assert.equal(estimateRepeat(10, 5, 'production-brain').atOnce, 2);
 });
 
-test('real spend comes from the metrics, in billionths of a dollar', () => {
+test('real spend comes from the metrics or v4 trace, in billionths of a dollar', () => {
   assert.equal(spentDollars(reply('x', { raw: { metrics: { committedNusd: 3_500_000 } } })), 0.0035);
+  assert.equal(spentDollars(reply('x', { raw: { trace: { spent_nusd: 2_500_000 } } })), 0.0025);
   assert.equal(spentDollars(reply('x')), null);
 });
 

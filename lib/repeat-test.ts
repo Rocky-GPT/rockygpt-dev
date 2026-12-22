@@ -358,10 +358,10 @@ export function estimateRepeat(questions: number, times: number, brain: RepeatBr
   };
 }
 
-/** What a turn really cost, from a development Brain's metrics (committedNusd = billionths of a dollar). */
+/** What a turn really cost, from a development Brain's metrics or v4 trace (nusd = billionths of a dollar). */
 export function spentDollars(result: WayResult): number | null {
-  const raw = result.raw as { metrics?: { committedNusd?: unknown } } | null;
-  const nusd = raw?.metrics?.committedNusd;
+  const raw = result.raw as { metrics?: { committedNusd?: unknown }; trace?: { spent_nusd?: unknown } } | null;
+  const nusd = raw?.metrics?.committedNusd ?? raw?.trace?.spent_nusd;
   return typeof nusd === 'number' && Number.isFinite(nusd) ? nusd / 1e9 : null;
 }
 

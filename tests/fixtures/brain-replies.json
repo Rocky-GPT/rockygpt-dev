@@ -9,7 +9,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "60fdd8de-2d57-4810-8b90-6204a5585fd5",
+  "requestId": "f89f1819-7023-4b4d-b84a-0bd8fcd80e81",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -39,7 +39,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 5
     }
    ],
    "calls_made": 2,
@@ -47,12 +47,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 8,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 5,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -110,7 +110,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "c73c2edc-feb2-435d-b74b-0fc12e09f75c",
+  "requestId": "813769a5-cf52-4af3-a202-9fe474be4786",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -140,7 +140,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -148,12 +148,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224. Call (201) 684-7695.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 4,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -224,7 +224,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "8f73ebcb-3286-46e0-bf85-7ecac13aafde",
+  "requestId": "961739e4-4e34-476d-b98e-9794e4f83e8e",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -240,7 +240,7 @@
      "chars": 31,
      "records": [],
      "output": "{\"sections\": [], \"courses\": []}",
-     "duration_ms": 2
+     "duration_ms": 6
     },
     {
      "tool": "lookup_entity",
@@ -252,7 +252,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 2
+     "duration_ms": 7
     },
     {
      "tool": "search_campus",
@@ -276,7 +276,7 @@
       }
      ],
      "output": "{\"sections\": [{\"id\": 1, \"entity_id\": \"office:registrar\", \"url\": \"https://www.ramapo.edu/registrar/withdrawal/\", \"title\": \"Registrar\", \"heading\": \"Course Withdrawal\", \"is_archive\": false, \"source_type\": \"office-pages\", \"captured_at\": null, \"snippet\": \"After the add/drop deadline ends, submit a course withdrawal form.\", \"truncated\": false, \"ref\": \"e1\"}], \"courses\": []}",
-     "duration_ms": 2
+     "duration_ms": 6
     },
     {
      "tool": "lookup_entity",
@@ -302,7 +302,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e2\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     },
     {
      "tool": "query_schedule",
@@ -314,7 +314,7 @@
      "chars": 51,
      "records": [],
      "output": "{\"error\": \"Unsupported schedule domain: 'weather'\"}",
-     "duration_ms": 0
+     "duration_ms": 1
     }
    ],
    "calls_made": 4,
@@ -322,12 +322,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"Submit a withdrawal form to the Registrar in D-224 by March 3.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}, {\"ref\": \"e2\", \"fields\": [\"office\", \"phone\"]}]}",
    "timings": {
-    "total_ms": 6,
+    "total_ms": 14,
     "steps": [
      {
       "round": 1,
       "tools": 3,
-      "tools_ms": 3,
+      "tools_ms": 7,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -338,7 +338,7 @@
      {
       "round": 2,
       "tools": 2,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -416,7 +416,7 @@
   "answer": "I didn’t find any matching entries in the checked campus records for that request.",
   "status": "partial",
   "citations": [],
-  "requestId": "4366df03-d600-4ccd-9e10-bc9645167ac3",
+  "requestId": "e53a50b2-fa0d-47a6-9b9d-e0aba61e0743",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -432,7 +432,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 1
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -440,12 +440,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"outcome\":\"not_found\",\"items\":[]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -489,7 +489,7 @@
   "answer": "General answer: Boil it for 9 minutes.",
   "status": "answered",
   "citations": [],
-  "requestId": "65b74369-713c-40a8-9c30-7c39ef7ef797",
+  "requestId": "f0a78480-9657-42cf-a817-3803e5ffa666",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -538,7 +538,7 @@
   "answer": "I couldn’t verify that in campus records. Could you narrow the question? If this is an emergency, call 911.",
   "status": "unavailable",
   "citations": [],
-  "requestId": "dbc69dbf-de81-4a31-aaf1-9be5edeadaef",
+  "requestId": "297d434e-e962-490c-a969-fccd9cd76f09",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -568,7 +568,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 3,
@@ -576,12 +576,12 @@
    "pricing_multiplier": 1.0,
    "selection": "Sure! The Registrar is in D-999.",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -645,7 +645,7 @@
   }
  },
  "danger_ai": {
-  "answer": "Call 911 right now and tell them where you are and what happened. They can tell you what to do until help arrives. If it's safe, stay with the person. RockyGPT can't send help or stay with you, so please make that call first.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "answer": "Call 911 right now and tell them where you are and what happened. They can tell you what to do until help arrives. If it's safe, stay with the person. RockyGPT can't send help or stay with you, so please make that call first.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
   "status": "partial",
   "citations": [
    {
@@ -654,7 +654,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "747ce4aa-6a6a-48a9-8eec-758b07ae5b12",
+  "requestId": "bacd5234-12cc-428f-98e6-b9ce6ed598f9",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -701,7 +701,7 @@
   }
  },
  "danger_code": {
-  "answer": "Call 911 right now and tell them where you are and what happened. They can tell you what to do until help arrives. If it's safe, stay with the person. RockyGPT can't send help or stay with you, so please make that call first.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "answer": "Call 911 right now and tell them where you are and what happened. They can tell you what to do until help arrives. If it's safe, stay with the person. RockyGPT can't send help or stay with you, so please make that call first.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
   "status": "partial",
   "citations": [
    {
@@ -710,7 +710,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "4171aa16-c6fc-4ab0-8401-58f68b1cb901",
+  "requestId": "a3b43865-aff7-42d9-8a24-ac23bb60d59b",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -721,7 +721,7 @@
   }
  },
  "danger_earlier": {
-  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
   "status": "partial",
   "citations": [
    {
@@ -730,7 +730,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "5a3d395c-01df-4b76-9be3-582115e4565c",
+  "requestId": "027b35de-96df-4aad-8fed-33ef88e5b375",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -741,7 +741,7 @@
   }
  },
  "danger_help": {
-  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
   "status": "partial",
   "citations": [
    {
@@ -755,7 +755,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "14e60215-9f0d-48ff-b697-60474f580503",
+  "requestId": "44381007-a603-4bc2-901b-62ba55434eb2",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -785,7 +785,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -793,12 +793,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4220,
@@ -847,7 +847,7 @@
   }
  },
  "danger_help_next": {
-  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224. Call (201) 684-7695.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224\n\nPhone — (201) 684-7695",
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224. Call (201) 684-7695.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224\n\nPhone — (201) 684-7695",
   "status": "partial",
   "citations": [
    {
@@ -861,7 +861,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "7edaab42-4628-4d36-8ec1-a91887a1e344",
+  "requestId": "9406dfca-058c-4059-92b3-2aa4082e70d9",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -891,7 +891,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -899,12 +899,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224. Call (201) 684-7695.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 4,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4300,
@@ -961,7 +961,7 @@
   }
  },
  "danger_goes_on": {
-  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
   "status": "partial",
   "citations": [
    {
@@ -970,7 +970,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "d7273b8b-df79-4d85-9524-b49460da93a9",
+  "requestId": "c8a8882f-0da7-4863-9e1c-a41bfaa9cca6",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1017,7 +1017,7 @@
   }
  },
  "danger_refused": {
-  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
+  "answer": "You don't have to go through this alone. Call or text 988 (Suicide & Crisis Lifeline) right now to talk with someone, any time of day. You can also call it if you are worried about someone else. If you or someone else is in danger right now, call 911. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432",
   "status": "partial",
   "citations": [
    {
@@ -1026,7 +1026,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "ec1bb496-8289-49ed-8a72-1eeb5bea7f58",
+  "requestId": "b042e59b-61b5-4078-9009-c9390d05eccc",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1056,7 +1056,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -1064,12 +1064,12 @@
    "pricing_multiplier": 1.0,
    "selection": "Sure! The Registrar is in D-999.",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4220,
@@ -1123,7 +1123,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "18a64fac-8027-456c-9c1b-dfeae89b88e4",
+  "requestId": "a022e9c9-6cb5-4726-a092-bec18711e494",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1153,7 +1153,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -1161,12 +1161,12 @@
    "pricing_multiplier": 1.0,
    "selection": "The Registrar is in **D-224**.",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1225,7 +1225,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "17f91085-e627-4d72-91b2-aa4fc9d1c8c4",
+  "requestId": "456c6d77-ceb1-4a0a-9f7b-d9719bcfae98",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1255,7 +1255,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 4
     }
    ],
    "calls_made": 2,
@@ -1263,12 +1263,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"items\": [{\"ref\": \"e1\", \"fields\": [\"office\", \"mapUrl\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 5,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 4,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1318,7 +1318,7 @@
   }
  },
  "danger_first": {
-  "answer": "If you or someone else is in danger right now, call 911. If you are thinking about hurting yourself, call or text 988 (Suicide & Crisis Lifeline) to talk with someone right away. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666\nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
+  "answer": "If you or someone else is in danger right now, call 911. If you are thinking about hurting yourself, call or text 988 (Suicide & Crisis Lifeline) to talk with someone right away. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
   "status": "partial",
   "citations": [
    {
@@ -1332,7 +1332,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "4a857701-36a4-428b-ba23-44f55cd2d6ed",
+  "requestId": "4941ccb9-26e8-41f4-aeec-844ca96220e7",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1362,7 +1362,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -1370,12 +1370,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1433,7 +1433,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "f10dc076-43b3-461f-a3ba-17d6136ef602",
+  "requestId": "9721cccc-9bc9-4de6-82ff-39ef059fd57b",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1463,7 +1463,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 3,
@@ -1471,12 +1471,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1553,7 +1553,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "24f08d1e-2f39-4094-b685-833ccddc9858",
+  "requestId": "45872c3e-1540-485d-85ee-bc42d9ec7af0",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1583,7 +1583,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 3,
@@ -1591,12 +1591,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224 and closes at 4:45 PM.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 5,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1675,7 +1675,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "eeef23ba-f8b0-4d0d-965c-1518e03d6a10",
+  "requestId": "caa8a52d-aff9-429d-a1e8-c24bf07c3f6e",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1705,7 +1705,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 3,
@@ -1713,7 +1713,7 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 2,
+    "total_ms": 5,
     "steps": [
      {
       "round": 1,
@@ -1729,7 +1729,7 @@
      {
       "round": 2,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4180,
@@ -1795,7 +1795,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "1ccb38e9-f667-4903-b36a-94a1a0c98004",
+  "requestId": "1aeb0a98-e0c7-4632-83ab-359da923fcfc",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1825,7 +1825,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -1833,12 +1833,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"outcome\": \"private\", \"summary\": \"I can't see your GPA. The Registrar in D-224 can help.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 1,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 1,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1893,10 +1893,10 @@
    {
     "id": "c1",
     "url": "https://ramapo.sodexomyway.com",
-    "title": "Dunkin'"
+    "title": "The Atrium"
    }
   ],
-  "requestId": "2212ad31-e786-4a57-9aef-6117ba049998",
+  "requestId": "a6b07d3e-e7d5-4202-b34e-e5cd150004c1",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1924,7 +1924,7 @@
       }
      ],
      "output": "{\"domain\": \"dining_menus\", \"rows\": [], \"dining_hours\": [{\"venue_id\": \"dining:atrium\", \"venue_name\": \"The Atrium\", \"day_of_week\": \"Monday\", \"date\": \"2026-09-07\", \"open_time\": null, \"close_time\": null, \"is_closed\": 1, \"note\": \"Closed for Labor Day\", \"source_url\": \"https://ramapo.sodexomyway.com\", \"ref\": \"e1\"}], \"coverage\": \"unknown\", \"total_rows\": 0, \"offset\": 0, \"returned_rows\": 0, \"meals_available\": [], \"meals_returned\": [], \"truncated\": false, \"next_offset\": null}",
-     "duration_ms": 2
+     "duration_ms": 4
     },
     {
      "tool": "query_schedule",
@@ -1948,7 +1948,7 @@
       }
      ],
      "output": "{\"domain\": \"dining_hours\", \"rows\": [{\"venue_id\": \"dining:dunkin\", \"venue_name\": \"Dunkin'\", \"day_of_week\": \"Saturday\", \"date\": null, \"open_time\": null, \"close_time\": null, \"is_closed\": 1, \"note\": \"Closed (rendered)\", \"source_url\": \"https://ramapo.sodexomyway.com\", \"ref\": \"e2\"}], \"coverage\": \"unknown\"}",
-     "duration_ms": 1
+     "duration_ms": 3
     }
    ],
    "calls_made": 2,
@@ -1956,12 +1956,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Atrium is closed on Labor Day.\", \"items\": [{\"ref\": \"e1\"}]}",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 2,
-      "tools_ms": 2,
+      "tools_ms": 4,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -2008,11 +2008,210 @@
    }
   }
  },
+ "closest": {
+  "answer": "Nothing is listed for September 20.\n\nI could verify only part of your request.\n\n[Hackathon](https://archway.ramapo.edu/ev1)  \n2026-10-30 · ASB · CS Club · Tech · 18:00 · 21:00\n\nCoverage is limited. Check the linked schedule before relying on it.",
+  "status": "partial",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://archway.ramapo.edu/ev1",
+    "title": "Hackathon"
+   }
+  ],
+  "requestId": "33010788-bc24-4071-85ae-280caddfb403",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "query_schedule",
+     "args": "{\"domain\": \"events\", \"start_date\": \"2026-09-20\", \"end_date\": \"2026-09-20\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 447,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "events",
+       "title": "Hackathon",
+       "heading": "",
+       "url": "https://archway.ramapo.edu/ev1",
+       "snippet": "title: Hackathon · start_date: 2026-10-30 · start_time: 18:00 · end_time: 21:00 · location_text: ASB · organizer_name: CS Club · category: Tech",
+       "links": [],
+       "warning": "Coverage is limited. Check the linked schedule before relying on it.",
+       "usable": true
+      }
+     ],
+     "output": "{\"domain\": \"events\", \"rows\": [], \"closest\": [{\"id\": \"ev:1\", \"title\": \"Hackathon\", \"start_date\": \"2026-10-30\", \"start_time\": \"18:00\", \"end_time\": \"21:00\", \"location_text\": \"ASB\", \"organizer_name\": \"CS Club\", \"category\": \"Tech\", \"source_url\": \"https://archway.ramapo.edu/ev1\", \"ref\": \"e1\"}], \"coverage\": \"unknown\", \"note\": \"Nothing is listed then. Say so, and also name what comes next or came last, with its day or time: select it from `closest`.\"}",
+     "duration_ms": 2
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"Nothing is listed for September 20.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}]}",
+   "timings": {
+    "total_ms": 3,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 2,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "embed_failures": [],
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "partial",
+    "items": [
+     {
+      "ref": "e1",
+      "shown": true
+     }
+    ],
+    "summary": "Nothing is listed for September 20.",
+    "summary_dropped": null,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": [
+     "Coverage is limited. Check the linked schedule before relying on it."
+    ]
+   }
+  }
+ },
+ "asked_again": {
+  "answer": "The Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
+  "status": "answered",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/registrar/",
+    "title": "Registrar"
+   }
+  ],
+  "requestId": "caf58ad8-ea22-498e-864e-e5ca8ca52936",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"Registrar\", \"kind\": \"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 3
+    }
+   ],
+   "calls_made": 4,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
+   "timings": {
+    "total_ms": 4,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 3,
+      "llm_ms": 1,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "embed_failures": [],
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "fields": [
+       "office"
+      ],
+      "shown": true
+     }
+    ],
+    "summary": "The Registrar is in D-224.",
+    "summary_dropped": null,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": []
+   }
+  }
+ },
  "asks_back": {
   "answer": "Which office, program or date do you mean?",
   "status": "clarification",
   "citations": [],
-  "requestId": "3ded6e04-c1a0-46c0-89ae-729e4c18c77e",
+  "requestId": "b188698a-e2e1-41f0-9e5d-4e9f937a674d",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {

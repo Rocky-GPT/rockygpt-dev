@@ -449,6 +449,7 @@ function LookupDetail({ call }: { call: Lookup }) {
           Nothing came back. The campus data does not have it, or these were the wrong words.
         </p>
       )}
+      {call.note && <Quote label="The Brain’s note to the AI about this lookup">{call.note}</Quote>}
       {call.records.map((item, at) => <RecordCard key={`${item.ref}-${at}`} item={item} />)}
       <JsonViewer data={call.args} title="What the AI asked for" initialExpanded={false} className="rounded-md border border-border/80" />
       {call.output && (
@@ -476,7 +477,7 @@ function RecordCard({ item }: { item: StoryRecord }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">{item.ref}</span>
         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${style.pill}`}>{style.label}</span>
-        <span className="text-[11px] text-muted-foreground">{item.kind}</span>
+        <span className="text-[11px] text-muted-foreground">{item.kind}{item.closest && ' · the closest, not the day or time asked for'}</span>
       </div>
       <p className="mt-1.5 break-words font-medium text-foreground">
         {/^https?:\/\//i.test(item.url) ? (

@@ -30,6 +30,8 @@ test('each way an answer can come out has its own reason', () => {
     danger_first: 'checked',
     closed_day: 'checked',
     asks_back: 'asks_back',
+    asked_again: 'checked',
+    closest: 'partial',
     cant_see: 'declined_private',
     second_try: 'checked',
     second_try_same: 'sentence_dropped',
@@ -113,6 +115,26 @@ test('the first reply stays when the second one is no better or never came', () 
   const raw = readStory({ raw: late });
   assert.match(raw.why.text, /never came \(turn timeout\), so this is about the first one\.$/);
   assert.deepEqual(storySteps(raw)[3].state, 'failed');
+});
+
+test('what comes closest to an empty day is not taken for that day', () => {
+  const { rounds, suspects, serious } = story('closest');
+  const [lookup] = rounds[0].lookups;
+  assert.deepEqual(lookup.records.map((item) => [item.title, item.closest]), [['Hackathon', true]]);
+  assert.match(lookup.note, /^Nothing is listed then\./);
+  assert.match(suspects.join(), /found nothing for that day or time, so the Brain added what comes closest/);
+  assert.equal(serious, false);
+  // A text that was cut off, as in an old saved run, still opens.
+  const cut = structuredClone(replies.closest);
+  cut.trace.tools[0].output = cut.trace.tools[0].output.slice(0, 80);
+  assert.equal(readStory({ raw: cut }).rounds[0].lookups[0].note, undefined);
+});
+
+test('the page says when the AI company was too busy and the Brain had to ask again', () => {
+  const { askedAgain, aiCalls, suspects, serious } = story('asked_again');
+  assert.deepEqual([askedAgain, aiCalls, serious], [2, 4, false]);
+  assert.match(suspects.join(), /asked it again 2 times/);
+  assert.ok(Object.keys(replies).every((name) => name === 'asked_again' || story(name).askedAgain === 0));
 });
 
 test('an answer that says "I can’t" tells if it shows where to go instead', () => {

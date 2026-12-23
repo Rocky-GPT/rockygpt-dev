@@ -38,6 +38,8 @@ export interface StoryRecord {
   use: RecordUse;
   /** Why a picked record was not shown. */
   reason?: string;
+  /** Nothing is listed for the day or time that the AI asked for, and this comes before or after it. */
+  closest?: boolean;
 }
 
 export interface Lookup {
@@ -57,6 +59,8 @@ export interface Lookup {
   records: StoryRecord[];
   /** The whole text the AI read, when it was kept. */
   output?: string;
+  /** What the Brain told the AI about this result. */
+  note?: string;
 }
 
 export interface Round {
@@ -143,6 +147,8 @@ export interface Story {
   /** Searches that lost their search by meaning and used keywords only. */
   keywordOnly: string[];
   aiCalls?: number;
+  /** How often the Brain sent a step again, because the AI company was too busy or broke off. */
+  askedAgain: number;
   usd?: number;
   brainMs?: number;
   found: number;
@@ -250,7 +256,17 @@ function recordKind(raw: Json): string {
   return text(raw.kind).replaceAll('_', ' ') || 'record';
 }
 
-function readRecord(raw: Json, check: Check | undefined): StoryRecord {
+function readOutput(output: string): { note?: string; closest: Set<string> } {
+  let sent: Json | undefined;
+  try {
+    sent = record(JSON.parse(output));
+  } catch {
+    // The saved text is not whole.
+  }
+  return { note: text(sent?.note) || undefined, closest: new Set(records(sent?.closest).map((row) => text(row.ref))) };
+}
+
+function readRecord(raw: Json, check: Check | undefined, closest: Set<string>): StoryRecord {
   const ref = text(raw.ref);
   const url = text(raw.url);
   const picks = check?.picks.filter((pick) => pick.ref === ref) ?? [];
@@ -269,6 +285,7 @@ function readRecord(raw: Json, check: Check | undefined): StoryRecord {
     warning: text(raw.warning),
     usable: raw.usable !== false,
     use,
+    ...(closest.has(ref) ? { closest: true } : {}),
     ...(use === 'dropped' ? { reason: picks.find((pick) => pick.reason)?.reason ?? check?.rejectedReason } : {}),
   };
 }
@@ -506,6 +523,7 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     if (lookup.status === 'error') serious.push(`${name} failed: ${lookup.error ?? 'no reason given'}`);
     else if (lookup.status === 'unfinished') serious.push(`${name} was not finished in time.`);
     else if (lookup.status === 'ok' && lookup.records.length === 0) minor.push(`${name} found nothing.`);
+    else if (lookup.records.some((item) => item.closest)) minor.push(`${name} found nothing for that day or time, so the Brain added what comes closest.`);
   }
   if (story.check?.summaryDropped && story.check.published) {
     serious.push(`The AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
@@ -514,6 +532,9 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
   }
   if (story.secondTry) minor.push(SECOND_TRY);
+  if (story.askedAgain) {
+    minor.push(`The AI company was too busy or broke off, so the Brain asked it again ${story.askedAgain === 1 ? 'once' : `${story.askedAgain} times`}. That only makes the answer slower.`);
+  }
   if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
   if (story.keywordOnly.length) {
     serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
@@ -557,6 +578,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     const tool = text(raw.tool) || 'tool';
     const args = argsOf(raw.args);
     const reported = text(raw.status);
+    const output = text(raw.output);
+    const { note, closest } = readOutput(output);
     return {
       index,
       round: called.indexOf(number(raw.round) ?? 0) + 1,
@@ -569,8 +592,9 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
       truncated: raw.truncated === true,
       chars: number(raw.chars),
       ms: number(raw.duration_ms),
-      records: records(raw.records).map((item) => readRecord(item, check)),
-      output: text(raw.output) || undefined,
+      records: records(raw.records).map((item) => readRecord(item, check, closest)),
+      output: output || undefined,
+      note,
     };
   });
 
@@ -625,6 +649,7 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     error: text(trace?.error) || (path === 'store_unavailable' ? 'store_unavailable' : undefined),
     keywordOnly: strings(trace?.embed_failures),
     aiCalls: number(trace?.calls_made) ?? number(trace?.llm_calls),
+    askedAgain: steps.length ? Math.max(0, (number(trace?.calls_made) ?? 0) - steps.length) : 0,
     usd: nusd === undefined ? undefined : nusd / 1e9,
     brainMs: number(timings?.total_ms),
     found: found.size,
@@ -712,7 +737,7 @@ export function storySteps(story: Story): StoryStep[] {
       state: broken.length ? 'failed' : known && records === 0 ? 'warning' : 'done',
       text: known
         ? secondTry && at === before
-          ? 'The Brain told the AI what was wrong with its first reply, and the AI chose to look up more.'
+          ? 'The Brain told the AI what was wrong with its first reply, so the AI looked up more.'
           : round.round === 1
           ? 'The AI read the question and chose these lookups. They ran at the same time.'
           : 'After reading what came back, the AI chose to look up more.'

@@ -20,7 +20,7 @@ export interface BulkPlan {
   delayMs: number;
 }
 
-/** Chats at the same time. A v4 Brain works on 16 answers at once. */
+/** Chats at the same time. A v4 Brain works on 40 answers at once (16 before 2026-12-23). */
 export const AT_ONCE_CHOICES = [1, 4, 8];
 
 /** A line of dashes: the questions after it are a new chat that remembers nothing. */

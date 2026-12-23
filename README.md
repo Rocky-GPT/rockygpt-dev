@@ -34,9 +34,10 @@ answer is "can't tell", never "same".
 ## Chat memory
 
 Every question carries the chat before it. `lib/chat-request.ts` follows the same rules as the student
-site (`buildChatRequest` in `rockygpt-ui` `lib/chat-conversation.ts`): 80 messages, 24,000 characters, old
-answers clipped, a failed turn marked. Change both together. The first step on the Pipeline tab lists the
-messages that the AI was given.
+site (`buildChatRequest` in `rockygpt-ui` `lib/chat-conversation.ts`). At most 80 messages and 24,000
+characters travel. The two newest answers go whole or nearly whole, older ones without the pages they
+quoted, and what the student wrote before that goes as one list. A failed turn is marked. Change both
+together. The first step on the Pipeline tab lists the messages that the AI was given.
 
 ## Bulk questions
 

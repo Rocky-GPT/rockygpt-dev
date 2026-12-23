@@ -31,6 +31,7 @@ test('each way an answer can come out has its own reason', () => {
     closed_day: 'checked',
     asks_back: 'asks_back',
     asked_again: 'checked',
+    denied: 'checked',
     closest: 'partial',
     cant_see: 'declined_private',
     second_try: 'checked',
@@ -209,6 +210,7 @@ test('danger: by the phrase list no AI was called, and a joke with a question is
   assert.match(story('danger_first').suspects[0], /false alarm/);
   assert.equal(steps('danger_earlier')[0].subtitle, 'Danger words in an earlier message');
   assert.match(steps('danger_earlier')[0].text, /No AI was called/);
+  assert.match(steps('denied')[0].text, /or says that nobody is being hurt, so the AI was asked too/);
 });
 
 test('after a danger message, the page says if the AI was asked and what became of its answer', () => {

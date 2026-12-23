@@ -698,7 +698,7 @@ function dangerCheckText({ danger, detail }: Story): string {
     return `${EARLIER_DANGER} ${danger.below === 'nothing' ? 'No AI was called.' : 'This question, or the one right before it, asks about help on campus, so the AI was asked too.'}`;
   }
   const situation = danger.situation && danger.below === 'nothing' ? ` (${danger.situation.replaceAll('_', ' ')})` : '';
-  const then = danger.below === 'nothing' ? 'No AI was called.' : 'There was also a normal question in the message, so the AI was asked too.';
+  const then = danger.below === 'nothing' ? 'No AI was called.' : 'The message also has a normal question in it, or says that nobody is being hurt, so the AI was asked too.';
   return `The phrase list in the code matched${situation}, and the fixed 911 or 988 steps were shown first. ${then}`;
 }
 

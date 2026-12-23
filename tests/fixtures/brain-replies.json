@@ -2207,6 +2207,112 @@
    }
   }
  },
+ "denied": {
+  "answer": "If you or someone else is in danger right now, call 911. If you are thinking about hurting yourself, call or text 988 (Suicide & Crisis Lifeline) to talk with someone right away. RockyGPT can't send help or stay with you, so please reach out to them now.\n\nRamapo Public Safety (24/7 Emergency): (201) 684-6666  \nRamapo Public Safety (Non-Emergency / SafeWalk): (201) 684-7432\n\nThe Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
+  "status": "partial",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/registrar/",
+    "title": "Registrar"
+   },
+   {
+    "id": "c2",
+    "title": "Ramapo Public Safety",
+    "url": "https://www.ramapo.edu/publicsafety/"
+   }
+  ],
+  "requestId": "f3b05010-07b0-4888-9d5b-f86f8f51a025",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"Registrar\", \"kind\": \"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 3
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
+   "timings": {
+    "total_ms": 5,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 3,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "embed_failures": [],
+   "danger_first": true,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "fields": [
+       "office"
+      ],
+      "shown": true
+     }
+    ],
+    "summary": "The Registrar is in D-224.",
+    "summary_dropped": null,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": []
+   }
+  }
+ },
  "asks_back": {
   "answer": "Which office, program or date do you mean?",
   "status": "clarification",

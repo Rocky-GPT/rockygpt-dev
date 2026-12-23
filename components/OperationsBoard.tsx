@@ -9,6 +9,8 @@ import type { LiveMatch, MatchState } from '@/lib/live-match';
 interface ProbeBody {
   status?: string;
   release_version?: string;
+  /** The parts of last night's job that broke and kept their old facts. The Brain of 2026-12-22 does not say it. */
+  failed_steps?: string[];
   store?: boolean;
   sync_ok?: boolean;
   vectors?: boolean;
@@ -160,6 +162,9 @@ function ReadinessCard({ probe }: { probe: Probe | null }) {
       <Row label="HTTP" value={String(probe.httpStatus)} />
       <Row label="status" value={body?.status ?? '—'} />
       <Row label="release" value={body?.release_version ?? '—'} />
+      {body?.failed_steps && (
+        <Row label="not renewed last night" value={body.failed_steps.join(', ') || 'nothing'} />
+      )}
       <Row label="store" value={boolText(body?.store, 'ready', 'unavailable')} />
       <Row label="sync" value={boolText(body?.sync_ok, 'ok', 'failed')} />
       <Row label="ledger" value={boolText(body?.ledger, 'ready', 'unavailable')} />

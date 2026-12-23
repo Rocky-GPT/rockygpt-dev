@@ -71,6 +71,9 @@ test('a proof counts as one record, also when the lookups brought back many part
   // The trace cuts long texts, so the fact can be out of sight. It is still one record.
   many.trace.check.proofs[0].facts = ['$99'];
   assert.deepEqual(uses(many), { e1: 'shown', e7: 'proof', e8: 'unused', e9: 'unused' });
+  // A newer Brain names the record itself.
+  many.trace.check.proofs[0].ref = 'e9';
+  assert.deepEqual(uses(many), { e1: 'shown', e7: 'unused', e8: 'unused', e9: 'proof' });
 });
 
 test('a general answer says when the code took out its web links', () => {

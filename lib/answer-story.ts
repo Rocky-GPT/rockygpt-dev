@@ -104,7 +104,7 @@ export interface Check {
   summary: string;
   summaryDropped?: string;
   unproven: string[];
-  proofs: Array<{ title: string; url: string; facts: string[] }>;
+  proofs: Array<{ ref?: string; title: string; url: string; facts: string[] }>;
   advice: string;
   adviceDropped: boolean;
   warnings: string[];
@@ -238,6 +238,7 @@ function readCheck(value: unknown): Check | undefined {
     summaryDropped: text(raw.summary_dropped) || undefined,
     unproven: wholeFacts(raw.unproven),
     proofs: records(raw.proofs).map((proof) => ({
+      ref: text(proof.ref) || undefined,
       title: text(proof.title),
       url: text(proof.url),
       facts: wholeFacts(proof.facts),
@@ -301,13 +302,17 @@ function hasFact(record: StoryRecord, fact: string): boolean {
 }
 
 /**
- * The Brain says which page a proof is from, but not which part of the page. Lookups often bring back many
+ * An older Brain says which page a proof is from, but not which part of the page. Lookups often bring back many
  * parts of one page, and only one of them is the proof: the first that shows the facts. When none does, the
  * text in the trace is cut short, and the first part of that page stands for it.
  */
 function markProofs(all: StoryRecord[], check: Check | undefined) {
   if (!check?.published) return;
   for (const proof of check.proofs) {
+    if (proof.ref) {
+      for (const item of all) if (item.ref === proof.ref && item.use === 'unused') item.use = 'proof';
+      continue;
+    }
     const page = all.filter((item) => item.url === proof.url && item.title === proof.title);
     const showing = page.filter((item) => proof.facts.every((fact) => hasFact(item, fact)));
     const parts = showing.length ? showing : page;

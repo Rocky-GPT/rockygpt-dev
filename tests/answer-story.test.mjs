@@ -30,6 +30,7 @@ test('each way an answer can come out has its own reason', () => {
     danger_first: 'checked',
     closed_day: 'checked',
     asks_back: 'asks_back',
+    cant_see: 'declined_private',
     second_try: 'checked',
     second_try_same: 'sentence_dropped',
     second_try_lookup: 'checked',
@@ -38,10 +39,10 @@ test('each way an answer can come out has its own reason', () => {
 
 test('a refusal says in its label what was wrong with the reply', () => {
   assert.equal(story('refused').why.label, 'Refused: plain text');
-  assert.match(story('refused').why.text, /Not proven: D-999\.$/);
+  assert.match(story('refused').why.text, /Not proven: D-999\. The AI’s second try did not show more/);
   const { trace, ...rest } = replies.refused;
   const odd = readStory({ raw: { ...rest, trace: { ...trace, check: { ...trace.check, rejected_reason: 'something_new' } } } });
-  assert.deepEqual([odd.why.label, odd.why.text], ['Refused by the checker', 'The Brain’s reason: something new. Not proven: D-999.']);
+  assert.deepEqual([odd.why.label, odd.why.text], ['Refused by the checker', 'The Brain’s reason: something new. Not proven: D-999. The AI’s second try did not show more, so this is about the first one.']);
 });
 
 test('a right answer says which record it used and what proof was added', () => {
@@ -78,7 +79,6 @@ test('a general answer says when the code took out its web links', () => {
   assert.match(readStory({ raw: linked }).why.text, /took out 1 web link,/);
 });
 
-// Made with the Brain of 2026-12-22 22:19 UTC (28eef1f), before it was live.
 test('both replies are steps of their own when the AI got a second try', () => {
   const lines = (list) => list.map((step) => `${step.title}: ${step.subtitle}`);
   assert.deepEqual(lines(steps('second_try')), [
@@ -115,12 +115,19 @@ test('the first reply stays when the second one is no better or never came', () 
   assert.deepEqual(storySteps(raw)[3].state, 'failed');
 });
 
+test('an answer that says "I can’t" tells if it shows where to go instead', () => {
+  assert.match(story('cant_see').why.text, /show where the student can go instead\.$/);
+  const alone = structuredClone(replies.cant_see);
+  alone.trace.check.items = [];
+  assert.match(readStory({ raw: alone }).why.text, /shows no record of a place to go instead\.$/);
+});
+
 test('a hard answer keeps every round, and names each thing that may have gone wrong', () => {
   const { rounds, suspects } = story('hard');
   assert.deepEqual(rounds.map((round) => round.lookups.length), [3, 2]);
   assert.deepEqual(rounds[0].lookups.map((lookup) => lookup.pipe), ['documents', 'facts', 'documents']);
   assert.equal(rounds[1].lookups[1].status, 'error');
-  assert.equal(suspects.length, 4);
+  assert.equal(suspects.length, 5);
   assert.match(suspects[0], /Unsupported schedule domain/);
   assert.match(suspects[1], /march 3/);
   assert.match(suspects[2], /medical leave of absence” found nothing/);

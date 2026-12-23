@@ -374,8 +374,8 @@ const ERRORS: Record<string, [string, string]> = {
 };
 
 const DECLINES: Record<string, [string, string]> = {
-  private: ['Declined: private info', 'The rule for personal records answered. No campus data is needed for that.'],
-  integrity: ['Declined: homework', 'The homework rule answered. No campus data is needed for that.'],
+  private: ['Declined: private info', 'It asks for something personal that RockyGPT can’t see, such as grades or a bill.'],
+  integrity: ['Declined: homework', 'It asks RockyGPT to do graded homework, which it does not do.'],
   live_status: ['Declined: live status', 'It asks for something only a live page can tell, such as how busy a place is.'],
   subjective: ['Declined: opinion', 'It asks for an opinion or a ranking, which RockyGPT does not give.'],
   unsupported_action: ['Declined: can’t do that', 'It asks RockyGPT to act for the student, such as sending an email.'],
@@ -450,7 +450,10 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     return { code: 'asks_back', label: 'Asked the student back', tone: 'caution', text: check.kind === 'asks_back' ? 'The AI found the question unclear. The student sees the Brain’s fixed question, not the AI’s own words.' : 'The AI found the question unclear and asked the student what they mean.' };
   }
   const decline = check.outcome ? DECLINES[check.outcome] : undefined;
-  if (decline) return { code: `declined_${check.outcome}`, label: decline[0], tone: 'caution', text: decline[1] };
+  if (decline) {
+    const instead = story.used ? ' The records below the answer show where the student can go instead.' : ' It shows no record of a place to go instead.';
+    return { code: `declined_${check.outcome}`, label: decline[0], tone: 'caution', text: decline[1] + instead };
+  }
   if (check.kind === 'no_records') {
     if (check.outcome === 'greeting') {
       return { code: 'small_talk', label: 'Small talk', tone: 'neutral', text: 'A greeting with no campus facts in it.' };
@@ -484,7 +487,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     const facts = check.proofs.flatMap((proof) => proof.facts);
     return { code: 'proof_added', label: 'Checked, proof added', tone: 'good', text: `The AI’s sentence had facts that its picked records did not show (${facts.join(', ')}). The checker found the proof in the same lookups and printed it too.` };
   }
-  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it or in the question. The time now, and a price worked out from shown prices, also count as proven.' };
+  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it, or the student wrote it. The time now, and a number worked out from proven ones, such as a total or the days until a date, also count as proven.' };
 }
 
 /** What may explain a wrong answer: first the things that rarely happen, then the ones that often do no harm. */

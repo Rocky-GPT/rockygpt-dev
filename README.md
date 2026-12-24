@@ -70,6 +70,10 @@ npm run dev
 It runs at `http://localhost:3100`. Before a pull request: `npm run lint`, `npm run typecheck`, `npm test`
 and `npm run build`.
 
+After a new version of the Brain, ask some questions in bulk and run `npm run check:page -- <name of the saved run>`.
+It reads every answer and step on the page and compares them with the raw replies, without asking anything. It needs
+Chrome; `CHROME=<path>` names another copy of it.
+
 | Variable | Purpose |
 |---|---|
 | `BRAIN_URL` | The Brain to test. `http://127.0.0.1:8000` when not set. |

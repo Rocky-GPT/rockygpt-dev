@@ -12,7 +12,8 @@
     "start": "next start -p 3100",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "check:page": "node scripts/check-page.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

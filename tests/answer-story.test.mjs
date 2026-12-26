@@ -39,6 +39,8 @@ test('each way an answer can come out has its own reason', () => {
     second_try_lookup: 'checked',
     other_language: 'checked',
     own_words: 'about_me',
+    sentence_kept: 'sentence_cut',
+    advice_lost: 'checked',
   });
 });
 
@@ -104,6 +106,35 @@ test('both replies are steps of their own when the AI got a second try', () => {
   assert.match(why.text, /This is about the AI’s second try\.$/);
   assert.deepEqual([suspects, serious], [['The checker did not show all of the AI’s first reply, so the AI got a second try.'], false]);
   assert.equal(story('checked').secondTry, undefined);
+});
+
+test('the checker says something about both replies', () => {
+  const { secondTry, why, suspects } = story('sentence_kept');
+  assert.equal(secondTry.chosen, 'first');
+  assert.deepEqual(secondTry.checks.map((check) => [check.summary !== '', check.summaryKept, check.unproven]), [
+    [true, 'The Registrar is in D-224.', ['6:15 AM']],
+    [false, '', []],
+  ]);
+  assert.match(why.text, /only the part of the AI’s sentence that the records prove\. Not proven: 6:15 AM\./);
+  assert.equal(suspects[0], 'A part of the AI’s sentence was hidden: 6:15 AM.');
+  assert.equal(steps('sentence_kept').find((step) => step.id === 'check').subtitle, 'Hid a part of the AI’s sentence');
+  // The Brain also told the AI where the fact stands.
+  const hinted = structuredClone(replies.sentence_kept);
+  hinted.trace.check.found_in = ['e2 has "Desk | 6:15 AM"'];
+  assert.deepEqual(readStory({ raw: hinted }).check.foundIn, ['e2 has "Desk | 6:15 AM"']);
+  // An older Brain kept only the check of the reply that it used.
+  assert.deepEqual(story('second_try').secondTry.checks.map((check) => check?.summary), [undefined, 'The Registrar is in D-224.']);
+  assert.equal(story('second_try_same').secondTry.checks.length, 1);
+});
+
+test('a hidden piece of advice says why', () => {
+  assert.equal(story('advice_lost').check.adviceDropped, 'names something on campus: "Registrar"');
+  assert.ok(story('advice_lost').suspects.includes('The AI’s general advice was hidden, because it names something on campus: "Registrar".'));
+  assert.equal(steps('advice_lost').find((step) => step.id === 'check').subtitle, 'Hid the AI’s advice');
+  const older = structuredClone(replies.checked);
+  assert.equal(readStory({ raw: older }).check.adviceDropped, undefined);
+  older.trace.check.advice_dropped = true;
+  assert.ok(readStory({ raw: older }).suspects.includes('The AI’s general advice was hidden, because it names something on campus or is too long.'));
 });
 
 test('an answer in Spanish to a question in English was asked for once more', () => {

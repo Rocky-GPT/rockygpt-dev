@@ -515,8 +515,7 @@ function RecordCard({ item }: { item: StoryRecord }) {
 function ReplyDetail({ story, round, which }: { story: Story; round?: Round; which?: 'first' | 'second' }) {
   const { secondTry } = story;
   const reply = secondTry && which ? secondTry.replies[which === 'first' ? 0 : 1] ?? '' : story.reply;
-  // The checker's log is only about the reply that the Brain chose.
-  const check = !secondTry || which === secondTry.chosen ? story.check : undefined;
+  const check = secondTry && which ? secondTry.checks[which === 'first' ? 0 : 1] : story.check;
   const parsed = parseJson(reply);
   return (
     <div className="space-y-3">
@@ -527,8 +526,13 @@ function ReplyDetail({ story, round, which }: { story: Story; round?: Round; whi
           {round.replyTokens !== undefined && <Fact>{round.replyTokens.toLocaleString()} tokens written</Fact>}
         </div>
       )}
-      {check?.summary && <Quote label="Its sentence">{check.summary}</Quote>}
-      {check?.advice && <Quote label="Its general advice">{check.advice}</Quote>}
+      {/* The step "Checker" is about the reply that the Brain used, so what it said about the other one stands here. */}
+      {check && secondTry && which !== secondTry.chosen ? <CheckDetail check={check} /> : (
+        <>
+          {check?.summary && <Quote label="Its sentence">{check.summary}</Quote>}
+          {check?.advice && <Quote label="Its general advice">{check.advice}</Quote>}
+        </>
+      )}
       {parsed !== undefined ? (
         <JsonViewer data={parsed} title="The reply, exactly as the AI wrote it" initialExpanded className="rounded-md border border-border/80" />
       ) : reply ? (
@@ -544,12 +548,14 @@ function CheckDetail({ check }: { check: Check }) {
     <div className="space-y-3 text-xs">
       {check.summary && (
         <div className="space-y-2">
-          <Quote label={!check.published ? 'The AI’s sentence (not shown)' : check.summaryDropped ? 'The AI’s sentence (hidden)' : 'The AI’s sentence (shown)'}>
+          <Quote label={!check.published ? 'The AI’s sentence (not shown)' : check.summaryDropped ? `The AI’s sentence (${check.summaryKept ? 'a part of it hidden' : 'hidden'})` : 'The AI’s sentence (shown)'}>
             {check.summary}
           </Quote>
           {check.unproven.length > 0 && (
             <p className={`rounded border px-2 py-1 ${TONE_STYLE.caution}`}>No proof found for: {check.unproven.join(', ')}</p>
           )}
+          {check.foundIn.length > 0 && <p className="text-muted-foreground">Not picked, but found: {check.foundIn.join('; ')}</p>}
+          {check.summaryKept && <Quote label="What the student sees of it">{check.summaryKept}</Quote>}
         </div>
       )}
       {check.proofs.map((proof) => (
@@ -576,7 +582,7 @@ function CheckDetail({ check }: { check: Check }) {
         </div>
       )}
       {check.advice && (
-        <p className="text-muted-foreground">General advice: {!check.published ? 'not shown' : check.adviceDropped ? 'hidden, because it named campus things' : 'shown'}.</p>
+        <p className="text-muted-foreground">General advice: {!check.published ? 'not shown' : check.adviceDropped ? `hidden, because it ${check.adviceDropped}` : 'shown'}.</p>
       )}
       {check.warnings.length > 0 && (
         <div>

@@ -87,6 +87,8 @@ export interface SecondTry {
   replies: string[];
   /** The Brain uses the second reply only when it shows more than the first one. */
   chosen: 'first' | 'second';
+  /** What the checker said about each reply. An older Brain sends that only for the one it used. */
+  checks: Array<Check | undefined>;
   /** Why the second reply never came. */
   error?: string;
   /** The AI step that wrote the first reply. */
@@ -103,12 +105,17 @@ export interface Check {
   picks: Pick[];
   summary: string;
   summaryDropped?: string;
+  /** What the student still sees of a hidden sentence, because the records prove it. */
+  summaryKept: string;
   /** The question is in English and the AI's sentence is not. */
   otherLanguage: boolean;
   unproven: string[];
+  /** Where an unproven fact stands in a record that the AI did not pick. The AI is told so. */
+  foundIn: string[];
   proofs: Array<{ ref?: string; title: string; url: string; facts: string[] }>;
   advice: string;
-  adviceDropped: boolean;
+  /** Why the advice was hidden, to go on after "because it". */
+  adviceDropped?: string;
   warnings: string[];
 }
 
@@ -238,8 +245,10 @@ function readCheck(value: unknown): Check | undefined {
     })),
     summary: text(raw.summary),
     summaryDropped: text(raw.summary_dropped) || undefined,
+    summaryKept: text(raw.summary_kept),
     otherLanguage: raw.other_language === true,
     unproven: wholeFacts(raw.unproven),
+    foundIn: strings(raw.found_in),
     proofs: records(raw.proofs).map((proof) => ({
       ref: text(proof.ref) || undefined,
       title: text(proof.title),
@@ -247,7 +256,8 @@ function readCheck(value: unknown): Check | undefined {
       facts: wholeFacts(proof.facts),
     })),
     advice: text(raw.advice),
-    adviceDropped: raw.advice_dropped === true,
+    // An older Brain says only that it was hidden, and not why.
+    adviceDropped: raw.advice_dropped === true ? 'names something on campus or is too long' : text(raw.advice_dropped) || undefined,
     warnings: strings(raw.warnings),
   };
 }
@@ -340,6 +350,7 @@ const REASONS: Record<string, string> = {
   summary_without_lookup: 'The AI wrote a campus sentence without looking anything up.',
   summary_without_records: 'The AI’s sentence has facts, but it picked no record that proves them.',
   advice_names_campus: 'The AI’s advice named campus things, and there was no record to show with it.',
+  advice_dropped: 'The AI’s advice could not be shown, and there was no record to show with it.',
   nothing_picked: 'The AI picked no record and wrote no sentence.',
   nothing_printable: 'None of the records that the AI picked could be printed.',
   unknown_ref: 'The AI picked a record that the checker does not have. The result was cut short to fit, or the AI made the number up.',
@@ -487,6 +498,9 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
       ? { code: 'found_nothing', label: 'Lookups found nothing', tone: 'caution', text: 'The lookups brought back no records. Either the campus data does not have it, or the AI searched with the wrong words.' }
       : { code: 'picked_nothing', label: 'Found records, used none', tone: 'caution', text: `The lookups brought back ${plural(found, 'record')}, and the AI decided that none of them answers the question.` };
   }
+  if (check.summaryDropped && check.summaryKept) {
+    return { code: 'sentence_cut', label: 'Part of the answer hidden', tone: 'caution', text: `The student sees only the part of the AI’s sentence that the records prove.${notProven(check)}` };
+  }
   if (check.summaryDropped) {
     return { code: 'sentence_dropped', label: 'Answer sentence dropped', tone: 'caution', text: `The records are shown, but the AI’s own sentence was hidden. ${explainReason(check.summaryDropped)}${notProven(check)}` };
   }
@@ -534,7 +548,7 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     else if (lookup.records.some((item) => item.closest)) minor.push(`${name} found nothing for that day or time, so the Brain added what comes closest.`);
   }
   if (story.check?.summaryDropped && story.check.published) {
-    serious.push(`The AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
+    serious.push(`${story.check.summaryKept ? 'A part of the' : 'The'} AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
   }
   for (const pick of story.check?.picks ?? []) {
     if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
@@ -544,7 +558,7 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     minor.push(`The AI company was too busy or broke off, so the Brain asked it again ${story.askedAgain === 1 ? 'once' : `${story.askedAgain} times`}. That only makes the answer slower.`);
   }
   if (story.check?.otherLanguage) serious.push('The question is in English, but the AI’s sentence is not.');
-  if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
+  if (story.check?.adviceDropped) serious.push(`The AI’s general advice was hidden, because it ${story.check.adviceDropped}.`);
   if (story.keywordOnly.length) {
     serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
   }
@@ -635,10 +649,13 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   const reply = text(trace?.selection);
   const repair = record(trace?.repair);
   const tries = strings(repair?.replies);
+  const chosen = tries.length > 1 && reply !== tries[0] ? 'second' : 'first';
+  const checks = records(repair?.checks).map(readCheck);
   const secondTry: SecondTry | undefined = repair && {
     told: text(repair.told),
     replies: tries,
-    chosen: tries.length > 1 && reply !== tries[0] ? 'second' : 'first',
+    chosen,
+    checks: checks.length ? checks : chosen === 'first' ? [check] : [undefined, check],
     error: text(repair.error) || undefined,
     first: steps.find((step) => step.lookups.length === 0),
     roundsBefore: Math.max(0, steps.findIndex((step) => step.lookups.length === 0)),
@@ -806,7 +823,7 @@ export function storySteps(story: Story): StoryStep[] {
       id: 'check',
       kind: 'check',
       title: 'Checker',
-      subtitle: !check.published ? 'Refused the reply' : check.summaryDropped ? 'Hid the AI’s sentence' : left ? `Left out ${plural(left, 'record')}` : 'Let it through',
+      subtitle: !check.published ? 'Refused the reply' : check.summaryDropped ? `Hid ${check.summaryKept ? 'a part of ' : ''}the AI’s sentence` : left ? `Left out ${plural(left, 'record')}` : check.adviceDropped ? 'Hid the AI’s advice' : 'Let it through',
       state: !check.published ? 'failed' : check.summaryDropped || left || check.adviceDropped ? 'warning' : 'done',
       text: story.why.text,
     });

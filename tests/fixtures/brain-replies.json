@@ -2530,5 +2530,339 @@
     "warnings": []
    }
   }
+ },
+ "sentence_kept": {
+  "answer": "The Registrar is in D-224.\n\nI could verify only part of your request.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224  \nPhone — (201) 684-7695",
+  "status": "partial",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/registrar/",
+    "title": "Registrar"
+   }
+  ],
+  "requestId": "req",
+  "model": "gpt-6-luna",
+  "release_version": "test-r1",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\":\"Registrar\",\"kind\":\"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 4
+    }
+   ],
+   "calls_made": 3,
+   "spent_nusd": 11250,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Registrar is in D-224. The desk opens at 6:15 AM.\", \"items\": [{\"ref\": \"e1\"}]}",
+   "timings": {
+    "total_ms": 9,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 4,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 3,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "shown": true
+     }
+    ],
+    "summary": "The Registrar is in D-224. The desk opens at 6:15 AM.",
+    "summary_dropped": "fact_without_proof",
+    "summary_kept": "The Registrar is in D-224.",
+    "other_language": false,
+    "unproven": [
+     "6:15 AM"
+    ],
+    "found_in": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": null,
+    "warnings": []
+   },
+   "repair": {
+    "told": "The server did not show your summary, because no selected item says 6:15 AM. Send the whole reply again by rule 11, with its `summary` and `items`. Select or look up the record that says it, write it the way the record does (ten or 10), write out every number that it comes from (\"2 x $15 = $30, and $30 + $9 = $39\", \"in 12 days, on March 3\"), or leave only that out and keep the rest. Do not guess.",
+    "error": null,
+    "replies": [
+     "{\"summary\": \"The Registrar is in D-224. The desk opens at 6:15 AM.\", \"items\": [{\"ref\": \"e1\"}]}",
+     "{\"items\":[{\"ref\":\"e1\"}]}"
+    ],
+    "checks": [
+     {
+      "published": true,
+      "kind": "campus_records",
+      "rejected_reason": null,
+      "outcome": "answered",
+      "items": [
+       {
+        "ref": "e1",
+        "shown": true
+       }
+      ],
+      "summary": "The Registrar is in D-224. The desk opens at 6:15 AM.",
+      "summary_dropped": "fact_without_proof",
+      "summary_kept": "The Registrar is in D-224.",
+      "other_language": false,
+      "unproven": [
+       "6:15 AM"
+      ],
+      "found_in": [],
+      "proofs": [],
+      "advice": "",
+      "advice_dropped": null,
+      "warnings": []
+     },
+     {
+      "published": true,
+      "kind": "campus_records",
+      "rejected_reason": null,
+      "outcome": "answered",
+      "items": [
+       {
+        "ref": "e1",
+        "shown": true
+       }
+      ],
+      "summary": "",
+      "summary_dropped": null,
+      "summary_kept": "",
+      "other_language": false,
+      "unproven": [],
+      "found_in": [],
+      "proofs": [],
+      "advice": "",
+      "advice_dropped": null,
+      "warnings": []
+     }
+    ]
+   }
+  }
+ },
+ "advice_lost": {
+  "answer": "The Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224  \nPhone — (201) 684-7695",
+  "status": "answered",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/registrar/",
+    "title": "Registrar"
+   }
+  ],
+  "requestId": "req",
+  "model": "gpt-6-luna",
+  "release_version": "test-r1",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\":\"Registrar\",\"kind\":\"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 3
+    }
+   ],
+   "calls_made": 3,
+   "spent_nusd": 11250,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\"}], \"general_advice\": \"Ask at the Registrar first.\"}",
+   "timings": {
+    "total_ms": 5,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 3,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 3,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 10,
+       "completion_tokens": 5,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "shown": true
+     }
+    ],
+    "summary": "The Registrar is in D-224.",
+    "summary_dropped": null,
+    "summary_kept": "",
+    "other_language": false,
+    "unproven": [],
+    "found_in": [],
+    "proofs": [],
+    "advice": "Ask at the Registrar first.",
+    "advice_dropped": "names something on campus: \"Registrar\"",
+    "warnings": []
+   },
+   "repair": {
+    "told": "The server did not show your general_advice, because it names something on campus: \"Registrar\". Send the whole reply again by rule 11, with its `summary` and `items`. Select or look up the record that says it, write it the way the record does (ten or 10), write out every number that it comes from (\"2 x $15 = $30, and $30 + $9 = $39\", \"in 12 days, on March 3\"), or leave only that out and keep the rest. Do not guess.",
+    "error": null,
+    "replies": [
+     "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\"}], \"general_advice\": \"Ask at the Registrar first.\"}",
+     "{\"items\":[{\"ref\":\"e1\"}]}"
+    ],
+    "checks": [
+     {
+      "published": true,
+      "kind": "campus_records",
+      "rejected_reason": null,
+      "outcome": "answered",
+      "items": [
+       {
+        "ref": "e1",
+        "shown": true
+       }
+      ],
+      "summary": "The Registrar is in D-224.",
+      "summary_dropped": null,
+      "summary_kept": "",
+      "other_language": false,
+      "unproven": [],
+      "found_in": [],
+      "proofs": [],
+      "advice": "Ask at the Registrar first.",
+      "advice_dropped": "names something on campus: \"Registrar\"",
+      "warnings": []
+     },
+     {
+      "published": true,
+      "kind": "campus_records",
+      "rejected_reason": null,
+      "outcome": "answered",
+      "items": [
+       {
+        "ref": "e1",
+        "shown": true
+       }
+      ],
+      "summary": "",
+      "summary_dropped": null,
+      "summary_kept": "",
+      "other_language": false,
+      "unproven": [],
+      "found_in": [],
+      "proofs": [],
+      "advice": "",
+      "advice_dropped": null,
+      "warnings": []
+     }
+    ]
+   }
+  }
  }
 }

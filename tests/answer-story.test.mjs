@@ -37,6 +37,8 @@ test('each way an answer can come out has its own reason', () => {
     second_try: 'checked',
     second_try_same: 'sentence_dropped',
     second_try_lookup: 'checked',
+    other_language: 'checked',
+    own_words: 'about_me',
   });
 });
 
@@ -102,6 +104,20 @@ test('both replies are steps of their own when the AI got a second try', () => {
   assert.match(why.text, /This is about the AI’s second try\.$/);
   assert.deepEqual([suspects, serious], [['The checker did not show all of the AI’s first reply, so the AI got a second try.'], false]);
   assert.equal(story('checked').secondTry, undefined);
+});
+
+test('an answer in Spanish to a question in English was asked for once more', () => {
+  assert.match(steps('other_language').find((step) => step.id === 'first-reply').text, /^This reply is not in English/);
+  assert.deepEqual(story('other_language').suspects, ['The AI’s first reply was not in English, but the question was, so the AI got a second try.']);
+  const kept = structuredClone(replies.other_language);
+  kept.trace.check.other_language = true;
+  assert.equal(readStory({ raw: kept }).serious, true);
+});
+
+test('what the AI says about RockyGPT in its own words is never shown', () => {
+  assert.match(story('own_words').reply, /friendly bot/);
+  assert.doesNotMatch(replies.own_words.answer, /friendly bot/);
+  assert.match(story('own_words').why.text, /fixed text about RockyGPT/);
 });
 
 test('lookups of the second try stand after the first reply', () => {

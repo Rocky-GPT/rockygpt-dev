@@ -80,7 +80,7 @@ export interface Pick {
   anchor?: string;
 }
 
-/** The checker did not show all of the AI's first reply, so the Brain told the AI why and asked once more. */
+/** Something was wrong with the AI's first reply, so the Brain told the AI what it was and asked once more. */
 export interface SecondTry {
   told: string;
   /** Both replies, or only the first when the second never came. */
@@ -103,6 +103,8 @@ export interface Check {
   picks: Pick[];
   summary: string;
   summaryDropped?: string;
+  /** The question is in English and the AI's sentence is not. */
+  otherLanguage: boolean;
   unproven: string[];
   proofs: Array<{ ref?: string; title: string; url: string; facts: string[] }>;
   advice: string;
@@ -236,6 +238,7 @@ function readCheck(value: unknown): Check | undefined {
     })),
     summary: text(raw.summary),
     summaryDropped: text(raw.summary_dropped) || undefined,
+    otherLanguage: raw.other_language === true,
     unproven: wholeFacts(raw.unproven),
     proofs: records(raw.proofs).map((proof) => ({
       ref: text(proof.ref) || undefined,
@@ -460,7 +463,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     return { code: 'general', label: 'Common knowledge', tone: 'neutral', text: 'The AI answered by itself and marked it as a general answer. No campus record is behind it.' + removed };
   }
   if (check.kind === 'about_me') {
-    return { code: 'about_me', label: 'About the bot', tone: 'neutral', text: 'The student asked about RockyGPT itself. The AI only said so, and the code showed its fixed text about RockyGPT.' };
+    return { code: 'about_me', label: 'About the bot', tone: 'neutral', text: 'The question or the AI’s reply is about RockyGPT itself. The AI’s own words are never shown then. The student sees the Brain’s fixed text about RockyGPT.' };
   }
   if (!KNOWN_KINDS.has(check.kind)) {
     return { code: `kind_${check.kind}`, label: `New kind: ${check.kind.replaceAll('_', ' ')}`, tone: 'neutral', text: 'This Brain is newer than this page. The checker let the answer through, but this page does not know this kind of answer yet.' };
@@ -509,7 +512,7 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     const facts = check.proofs.flatMap((proof) => proof.facts);
     return { code: 'proof_added', label: 'Checked, proof added', tone: 'good', text: `The AI’s sentence had facts that its picked records did not show (${facts.join(', ')}). The checker found the proof in the same lookups and printed it too.` };
   }
-  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it, or the student wrote it. The time now, and a number worked out from proven ones, such as a total or the days until a date, also count as proven.' };
+  return { code: 'checked', label: 'Checked', tone: 'good', text: 'Every number, date, time, price, room, phone and email in the AI’s sentence is in the records shown with it, or the student wrote it. When the answer is “yes”, the student’s own times, prices and rooms prove nothing. The time now, and a number worked out from proven ones, such as a total, a difference or the days between two dates, also count as proven.' };
 }
 
 /** What may explain a wrong answer: first the things that rarely happen, then the ones that often do no harm. */
@@ -536,10 +539,11 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
   for (const pick of story.check?.picks ?? []) {
     if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
   }
-  if (story.secondTry) minor.push(SECOND_TRY);
+  if (story.secondTry) minor.push(story.secondTry.told.includes(WRONG_LANGUAGE) ? SECOND_TRY_IN_ENGLISH : SECOND_TRY);
   if (story.askedAgain) {
     minor.push(`The AI company was too busy or broke off, so the Brain asked it again ${story.askedAgain === 1 ? 'once' : `${story.askedAgain} times`}. That only makes the answer slower.`);
   }
+  if (story.check?.otherLanguage) serious.push('The question is in English, but the AI’s sentence is not.');
   if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
   if (story.keywordOnly.length) {
     serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
@@ -667,7 +671,9 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   return { ...story, why, suspects: [...serious, ...minor], serious: serious.length > 0 };
 }
 
+const WRONG_LANGUAGE = 'the student writes English';
 const SECOND_TRY = 'The checker did not show all of the AI’s first reply, so the AI got a second try.';
+const SECOND_TRY_IN_ENGLISH = 'The AI’s first reply was not in English, but the question was, so the AI got a second try.';
 
 function secondTryText({ chosen, replies, error }: SecondTry): string {
   if (chosen === 'second') return 'This is about the AI’s second try.';
@@ -820,14 +826,16 @@ export function storySteps(story: Story): StoryStep[] {
   return steps;
 }
 
-function firstReplyStep({ first, chosen }: SecondTry): StoryStep {
+function firstReplyStep({ first, chosen, told }: SecondTry): StoryStep {
   return {
     id: 'first-reply',
     kind: 'reply',
     title: 'The AI’s first reply',
     subtitle: chosen === 'first' ? 'Used in the end' : 'Not used',
     state: 'warning',
-    text: 'The checker did not show all of this reply. The Brain told the AI why, and the AI got one more try.',
+    text: told.includes(WRONG_LANGUAGE)
+      ? 'This reply is not in English, but the question is. The Brain told the AI so, and the AI got one more try.'
+      : 'The checker did not show all of this reply. The Brain told the AI why, and the AI got one more try.',
     round: first,
     reply: 'first',
   };

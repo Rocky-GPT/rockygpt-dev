@@ -13,8 +13,6 @@ interface ProbeBody {
   failed_steps?: string[];
   store?: boolean;
   sync_ok?: boolean;
-  vectors?: boolean;
-  query_embeddings?: boolean;
   ledger?: boolean;
   error?: string;
   reason?: string;
@@ -89,9 +87,8 @@ export function OperationsBoard() {
 
       <MatchCard match={match} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <ReadinessCard probe={readiness} />
-        <VectorStatusCard probe={readiness} />
         <HealthCard probe={health} />
       </div>
     </div>
@@ -168,36 +165,6 @@ function ReadinessCard({ probe }: { probe: Probe | null }) {
       <Row label="store" value={boolText(body?.store, 'ready', 'unavailable')} />
       <Row label="sync" value={boolText(body?.sync_ok, 'ok', 'failed')} />
       <Row label="ledger" value={boolText(body?.ledger, 'ready', 'unavailable')} />
-    </Card>
-  );
-}
-
-function VectorStatusCard({ probe }: { probe: Probe | null }) {
-  if (!probe) return <Card title="Vectors & embeddings" tone="idle" pill="Checking…" />;
-  if (!probe.reached) {
-    return (
-      <Card
-        title="Vectors & embeddings"
-        tone="bad"
-        pill={probe.misconfigured ? 'Misconfigured' : 'Unavailable'}
-      >
-        <p className="font-mono">{probe.problem}</p>
-      </Card>
-    );
-  }
-
-  const vectors = probe.body?.vectors;
-  const queryEmbeddings = probe.body?.query_embeddings;
-  const hybrid = vectors === true && queryEmbeddings === true;
-  const hasAny = typeof vectors === 'boolean' || typeof queryEmbeddings === 'boolean';
-  const tone: PillTone = !hasAny ? 'idle' : hybrid ? 'ok' : 'warn';
-  const pill = !hasAny ? 'Unknown' : hybrid ? 'Hybrid' : 'Lexical only';
-
-  return (
-    <Card title="Vectors & embeddings" tone={tone} pill={pill}>
-      <Row label="vectors" value={boolText(vectors, 'loaded', 'not loaded')} />
-      <Row label="query embeddings" value={boolText(queryEmbeddings, 'enabled', 'disabled')} />
-      <Row label="retrieval" value={!hasAny ? '—' : hybrid ? 'hybrid (lexical + vector)' : 'lexical only'} />
     </Card>
   );
 }

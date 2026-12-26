@@ -40,6 +40,14 @@ export interface StoryRecord {
   reason?: string;
   /** Nothing is listed for the day or time that the AI asked for, and this comes before or after it. */
   closest?: boolean;
+  /** The AI saw only its name in a list, and picked it. The Brain then prints the whole record. */
+  nameOnly?: boolean;
+}
+
+/** Names that the Brain listed beside the records of a lookup, such as all clubs of one category. */
+export interface NameGroup {
+  group: string;
+  names: Array<{ ref: string; name: string }>;
 }
 
 export interface Lookup {
@@ -57,6 +65,8 @@ export interface Lookup {
   chars?: number;
   ms?: number;
   records: StoryRecord[];
+  /** All clubs, programs or professors, when the AI asked for a topic. A picked one is also in `records`. */
+  names: NameGroup[];
   /** The whole text the AI read, when it was kept. */
   output?: string;
   /** What the Brain told the AI about this result. */
@@ -87,6 +97,8 @@ export interface SecondTry {
   replies: string[];
   /** The Brain uses the second reply only when it shows more than the first one. */
   chosen: 'first' | 'second';
+  /** What the checker said about each reply. An older Brain sends that only for the one it used. */
+  checks: Array<Check | undefined>;
   /** Why the second reply never came. */
   error?: string;
   /** The AI step that wrote the first reply. */
@@ -103,12 +115,17 @@ export interface Check {
   picks: Pick[];
   summary: string;
   summaryDropped?: string;
+  /** What the student still sees of a hidden sentence, because the records prove it. */
+  summaryKept: string;
   /** The question is in English and the AI's sentence is not. */
   otherLanguage: boolean;
   unproven: string[];
+  /** Where an unproven fact stands in a record that the AI did not pick. The AI is told so. */
+  foundIn: string[];
   proofs: Array<{ ref?: string; title: string; url: string; facts: string[] }>;
   advice: string;
-  adviceDropped: boolean;
+  /** Why the advice was hidden, to go on after "because it". */
+  adviceDropped?: string;
   warnings: string[];
 }
 
@@ -238,8 +255,10 @@ function readCheck(value: unknown): Check | undefined {
     })),
     summary: text(raw.summary),
     summaryDropped: text(raw.summary_dropped) || undefined,
+    summaryKept: text(raw.summary_kept),
     otherLanguage: raw.other_language === true,
     unproven: wholeFacts(raw.unproven),
+    foundIn: strings(raw.found_in),
     proofs: records(raw.proofs).map((proof) => ({
       ref: text(proof.ref) || undefined,
       title: text(proof.title),
@@ -247,7 +266,8 @@ function readCheck(value: unknown): Check | undefined {
       facts: wholeFacts(proof.facts),
     })),
     advice: text(raw.advice),
-    adviceDropped: raw.advice_dropped === true,
+    // An older Brain says only that it was hidden, and not why.
+    adviceDropped: raw.advice_dropped === true ? 'names something on campus or is too long' : text(raw.advice_dropped) || undefined,
     warnings: strings(raw.warnings),
   };
 }
@@ -260,14 +280,21 @@ function recordKind(raw: Json): string {
   return text(raw.kind).replaceAll('_', ' ') || 'record';
 }
 
-function readOutput(output: string): { note?: string; closest: Set<string> } {
+function readOutput(output: string): { note?: string; closest: Set<string>; names: NameGroup[] } {
   let sent: Json | undefined;
   try {
     sent = record(JSON.parse(output));
   } catch {
     // The saved text is not whole.
   }
-  return { note: text(sent?.note) || undefined, closest: new Set(records(sent?.closest).map((row) => text(row.ref))) };
+  return {
+    note: text(sent?.note) || undefined,
+    closest: new Set(records(sent?.closest).map((row) => text(row.ref))),
+    names: Object.entries(record(sent?.all_names) ?? {}).map(([group, names]) => ({
+      group,
+      names: Object.entries(record(names) ?? {}).map(([ref, name]) => ({ ref, name: String(name) })),
+    })),
+  };
 }
 
 function readRecord(raw: Json, check: Check | undefined, closest: Set<string>): StoryRecord {
@@ -292,6 +319,31 @@ function readRecord(raw: Json, check: Check | undefined, closest: Set<string>): 
     ...(closest.has(ref) ? { closest: true } : {}),
     ...(use === 'dropped' ? { reason: picks.find((pick) => pick.reason)?.reason ?? check?.rejectedReason } : {}),
   };
+}
+
+/** The names that the reply uses, as records: the Brain's log has no record for what the AI saw only as a name. */
+function readNames(names: NameGroup[], known: StoryRecord[], kind: string, body: Json | undefined, check: Check | undefined): StoryRecord[] {
+  const has = new Set(known.map((item) => item.ref));
+  const wanted = new Set([...(check?.picks ?? []), ...(check?.proofs ?? [])].map((item) => item.ref));
+  return names.flatMap(({ names: listed }) => listed)
+    .filter(({ ref }) => wanted.has(ref) && !has.has(ref))
+    .map(({ ref, name }) => ({
+      ...readRecord({ ref, title: name, kind, url: records(body?.citations).find((item) => item.title === name)?.url }, check, new Set()),
+      nameOnly: true,
+    }));
+}
+
+export function countNames(names: NameGroup[]): number {
+  return names.reduce((sum, { names: listed }) => sum + listed.length, 0);
+}
+
+/** The name of each record that the AI could pick, by its number. */
+export function recordNames({ rounds }: Story): Map<string, string> {
+  const lookups = rounds.flatMap((round) => round.lookups);
+  return new Map([
+    ...lookups.flatMap((lookup) => lookup.names.flatMap(({ names }) => names)).map(({ ref, name }): [string, string] => [ref, name]),
+    ...lookups.flatMap((lookup) => lookup.records).map((item): [string, string] => [item.ref, item.title]),
+  ]);
 }
 
 /** "$35.00" and "$35" are the same fact, and "$350" is another one. */
@@ -340,6 +392,7 @@ const REASONS: Record<string, string> = {
   summary_without_lookup: 'The AI wrote a campus sentence without looking anything up.',
   summary_without_records: 'The AI’s sentence has facts, but it picked no record that proves them.',
   advice_names_campus: 'The AI’s advice named campus things, and there was no record to show with it.',
+  advice_dropped: 'The AI’s advice could not be shown, and there was no record to show with it.',
   nothing_picked: 'The AI picked no record and wrote no sentence.',
   nothing_printable: 'None of the records that the AI picked could be printed.',
   unknown_ref: 'The AI picked a record that the checker does not have. The result was cut short to fit, or the AI made the number up.',
@@ -483,9 +536,16 @@ function whyOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>, failure: stri
     if (check.outcome === 'greeting') {
       return { code: 'small_talk', label: 'Small talk', tone: 'neutral', text: 'A greeting with no campus facts in it.' };
     }
+    const names = story.rounds.reduce((sum, round) => sum + round.lookups.reduce((all, lookup) => all + countNames(lookup.names), 0), 0);
+    if (names) {
+      return { code: 'picked_nothing', label: 'Found records, used none', tone: 'caution', text: `The Brain listed ${plural(names, 'name')} of that kind${found ? ` and ${plural(found, 'record')}` : ''}, and the AI decided that none of them answers the question.` };
+    }
     return found === 0
       ? { code: 'found_nothing', label: 'Lookups found nothing', tone: 'caution', text: 'The lookups brought back no records. Either the campus data does not have it, or the AI searched with the wrong words.' }
       : { code: 'picked_nothing', label: 'Found records, used none', tone: 'caution', text: `The lookups brought back ${plural(found, 'record')}, and the AI decided that none of them answers the question.` };
+  }
+  if (check.summaryDropped && check.summaryKept) {
+    return { code: 'sentence_cut', label: 'Part of the answer hidden', tone: 'caution', text: `The student sees only the part of the AI’s sentence that the records prove.${notProven(check)}` };
   }
   if (check.summaryDropped) {
     return { code: 'sentence_dropped', label: 'Answer sentence dropped', tone: 'caution', text: `The records are shown, but the AI’s own sentence was hidden. ${explainReason(check.summaryDropped)}${notProven(check)}` };
@@ -530,11 +590,15 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     const name = `Round ${lookup.round}, “${lookup.label}”`;
     if (lookup.status === 'error') serious.push(`${name} failed: ${lookup.error ?? 'no reason given'}`);
     else if (lookup.status === 'unfinished') serious.push(`${name} was not finished in time.`);
-    else if (lookup.status === 'ok' && lookup.records.length === 0) minor.push(`${name} found nothing.`);
+    else if (lookup.status === 'ok' && lookup.records.length === 0) {
+      minor.push(lookup.names.length
+        ? `${name} found no record with these words, and the AI picked none of the ${countNames(lookup.names)} names that the Brain listed.`
+        : `${name} found nothing.`);
+    }
     else if (lookup.records.some((item) => item.closest)) minor.push(`${name} found nothing for that day or time, so the Brain added what comes closest.`);
   }
   if (story.check?.summaryDropped && story.check.published) {
-    serious.push(`The AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
+    serious.push(`${story.check.summaryKept ? 'A part of the' : 'The'} AI’s sentence was hidden: ${story.check.unproven.join(', ') || explainReason(story.check.summaryDropped)}.`);
   }
   for (const pick of story.check?.picks ?? []) {
     if (!pick.shown && pick.reason) serious.push(`${pick.ref} was picked but not shown. ${explainReason(pick.reason)}`);
@@ -544,7 +608,7 @@ function suspectsOf(story: Omit<Story, 'why' | 'suspects' | 'serious'>): { serio
     minor.push(`The AI company was too busy or broke off, so the Brain asked it again ${story.askedAgain === 1 ? 'once' : `${story.askedAgain} times`}. That only makes the answer slower.`);
   }
   if (story.check?.otherLanguage) serious.push('The question is in English, but the AI’s sentence is not.');
-  if (story.check?.adviceDropped) serious.push('The AI’s general advice was hidden, because it named campus things.');
+  if (story.check?.adviceDropped) serious.push(`The AI’s general advice was hidden, because it ${story.check.adviceDropped}.`);
   if (story.keywordOnly.length) {
     serious.push(`${plural(story.keywordOnly.length, 'search', 'searches')} used keywords only. Search by meaning failed (${[...new Set(story.keywordOnly)].join(', ').replaceAll('_', ' ')}).`);
   }
@@ -588,7 +652,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
     const args = argsOf(raw.args);
     const reported = text(raw.status);
     const output = text(raw.output);
-    const { note, closest } = readOutput(output);
+    const { note, closest, names } = readOutput(output);
+    const whole = records(raw.records).map((item) => readRecord(item, check, closest));
     return {
       index,
       round: called.indexOf(number(raw.round) ?? 0) + 1,
@@ -601,7 +666,8 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
       truncated: raw.truncated === true,
       chars: number(raw.chars),
       ms: number(raw.duration_ms),
-      records: records(raw.records).map((item) => readRecord(item, check, closest)),
+      records: [...whole, ...readNames(names, whole, text(args.kind), body, check)],
+      names,
       output: output || undefined,
       note,
     };
@@ -635,10 +701,13 @@ export function readStory(input: { raw?: Json; status?: string; failure?: string
   const reply = text(trace?.selection);
   const repair = record(trace?.repair);
   const tries = strings(repair?.replies);
+  const chosen = tries.length > 1 && reply !== tries[0] ? 'second' : 'first';
+  const checks = records(repair?.checks).map(readCheck);
   const secondTry: SecondTry | undefined = repair && {
     told: text(repair.told),
     replies: tries,
-    chosen: tries.length > 1 && reply !== tries[0] ? 'second' : 'first',
+    chosen,
+    checks: checks.length ? checks : chosen === 'first' ? [check] : [undefined, check],
     error: text(repair.error) || undefined,
     first: steps.find((step) => step.lookups.length === 0),
     roundsBefore: Math.max(0, steps.findIndex((step) => step.lookups.length === 0)),
@@ -738,14 +807,15 @@ export function storySteps(story: Story): StoryStep[] {
   for (const [at, round] of rounds.entries()) {
     if (secondTry && at === before) steps.push(firstReplyStep(secondTry));
     const records = round.lookups.reduce((sum, lookup) => sum + lookup.records.length, 0);
+    const names = round.lookups.reduce((sum, lookup) => sum + countNames(lookup.names), 0);
     const broken = round.lookups.filter((lookup) => lookup.status === 'error' || lookup.status === 'unfinished');
     const known = round.lookups.every((lookup) => lookup.status !== 'unknown');
     steps.push({
       id: `round-${round.round}`,
       kind: 'round',
       title: round.round ? `Lookups, round ${round.round}` : 'Lookups',
-      subtitle: `${plural(round.lookups.length, 'lookup')}${known ? ` · ${plural(records, 'record')} found` : ' · results not sent'}`,
-      state: broken.length ? 'failed' : known && records === 0 ? 'warning' : 'done',
+      subtitle: `${plural(round.lookups.length, 'lookup')}${known ? ` · ${plural(records, 'record')} found${names ? ` · ${plural(names, 'name')} listed` : ''}` : ' · results not sent'}`,
+      state: broken.length ? 'failed' : known && records + names === 0 ? 'warning' : 'done',
       text: known
         ? secondTry && at === before
           ? 'The Brain told the AI what was wrong with its first reply, so the AI looked up more.'
@@ -806,7 +876,7 @@ export function storySteps(story: Story): StoryStep[] {
       id: 'check',
       kind: 'check',
       title: 'Checker',
-      subtitle: !check.published ? 'Refused the reply' : check.summaryDropped ? 'Hid the AI’s sentence' : left ? `Left out ${plural(left, 'record')}` : 'Let it through',
+      subtitle: !check.published ? 'Refused the reply' : check.summaryDropped ? `Hid ${check.summaryKept ? 'a part of ' : ''}the AI’s sentence` : left ? `Left out ${plural(left, 'record')}` : check.adviceDropped ? 'Hid the AI’s advice' : 'Let it through',
       state: !check.published ? 'failed' : check.summaryDropped || left || check.adviceDropped ? 'warning' : 'done',
       text: story.why.text,
     });

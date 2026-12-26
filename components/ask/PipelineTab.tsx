@@ -17,9 +17,11 @@ import {
 import { JsonViewer } from '@/components/JsonViewer';
 import {
   PIPES,
+  countNames,
   explainReason,
   firstStep,
   formatMs,
+  recordNames,
   storySteps,
   type Check,
   type Lookup,
@@ -316,7 +318,7 @@ function StepCard({
                   ? 'border-sky-400 bg-sky-500/20 text-sky-100'
                   : call.status === 'error' || call.status === 'unfinished'
                     ? 'border-red-500/50 bg-red-500/10 text-red-200'
-                    : call.status === 'ok' && call.records.length === 0
+                    : call.status === 'ok' && call.records.length + call.names.length === 0
                       ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
                       : 'border-border bg-background text-foreground'
               }`}
@@ -336,7 +338,7 @@ function lookupResult(call: Lookup): string {
   if (call.status === 'unfinished') return 'not finished';
   if (call.status === 'unknown') return call.tool;
   const used = call.records.filter((item) => item.use === 'shown' || item.use === 'proof').length;
-  return `${call.records.length} found · ${used} used`;
+  return `${call.names.length ? `${countNames(call.names)} names` : `${call.records.length} found`} · ${used} used`;
 }
 
 function StepDetail({
@@ -363,7 +365,7 @@ function StepDetail({
     );
   }
   if (step.kind === 'reply') return <ReplyDetail story={story} round={step.round} which={step.reply} />;
-  if (step.kind === 'check') return story.check ? <CheckDetail check={story.check} /> : null;
+  if (step.kind === 'check') return story.check ? <CheckDetail check={story.check} story={story} /> : null;
   return (
     <button
       type="button"
@@ -430,6 +432,7 @@ function LookupDetail({ call }: { call: Lookup }) {
           <Fact>{call.tool}</Fact>
           <Fact>{pipe?.label}</Fact>
           {call.status === 'ok' && <Fact>{call.records.length} found</Fact>}
+          {call.names.length > 0 && <Fact>{countNames(call.names)} names listed</Fact>}
           {call.ms !== undefined && <Fact>{formatMs(call.ms)}</Fact>}
           {call.chars !== undefined && <Fact>{call.chars.toLocaleString()} letters</Fact>}
           {call.truncated && <Fact tone={TONE_STYLE.caution}>cut short</Fact>}
@@ -444,13 +447,14 @@ function LookupDetail({ call }: { call: Lookup }) {
       {call.status === 'unknown' && (
         <p className="text-xs text-muted-foreground">This Brain did not send what came back.</p>
       )}
-      {call.status === 'ok' && call.records.length === 0 && (
+      {call.status === 'ok' && call.records.length + call.names.length === 0 && (
         <p className={`rounded border px-2 py-1 text-xs ${TONE_STYLE.caution}`}>
           Nothing came back. The campus data does not have it, or these were the wrong words.
         </p>
       )}
       {call.note && <Quote label="The Brain’s note to the AI about this lookup">{call.note}</Quote>}
       {call.records.map((item, at) => <RecordCard key={`${item.ref}-${at}`} item={item} />)}
+      {call.names.length > 0 && <NameList call={call} />}
       <JsonViewer data={call.args} title="What the AI asked for" initialExpanded={false} className="rounded-md border border-border/80" />
       {call.output && (
         <div>
@@ -464,6 +468,32 @@ function LookupDetail({ call }: { call: Lookup }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** All clubs, programs or professors that the AI could pick from, with the picked ones marked. */
+function NameList({ call }: { call: Lookup }) {
+  const [open, setOpen] = useState(false);
+  const picked = new Set(call.records.filter((item) => item.use !== 'unused').map((item) => item.ref));
+  return (
+    <div className="rounded-md border border-border bg-background/60 p-2.5 text-xs">
+      <p className="text-muted-foreground">
+        The AI asked for a topic, so the Brain also listed all {countNames(call.names)} names of this kind.{' '}
+        <button type="button" onClick={() => setOpen((value) => !value)} className="text-sky-300 hover:underline">
+          {open ? 'Hide the names' : 'Show the names'}
+        </button>
+      </p>
+      {open && call.names.map(({ group, names }) => (
+        <div key={group} className="mt-2">
+          <p className="font-semibold text-foreground">{group} <span className="font-normal text-muted-foreground">({names.length})</span></p>
+          <p className="mt-1 flex flex-wrap gap-1">
+            {names.map(({ ref, name }) => (
+              <span key={ref} title={ref} className={`rounded border px-1.5 py-0.5 ${picked.has(ref) ? USE_STYLE.shown.pill : 'border-white/10 bg-white/[0.04] text-muted-foreground'}`}>{name}</span>
+            ))}
+          </p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -497,6 +527,7 @@ function RecordCard({ item }: { item: StoryRecord }) {
           )}
         </p>
       )}
+      {item.nameOnly && <p className="mt-1 text-muted-foreground">The AI saw only this name in the list below, and picked it.{item.use === 'shown' && ' The code printed its whole record.'}</p>}
       {item.links.length > 0 && (
         <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
           <Link2 className="h-3 w-3 text-sky-300" aria-hidden="true" />
@@ -515,8 +546,7 @@ function RecordCard({ item }: { item: StoryRecord }) {
 function ReplyDetail({ story, round, which }: { story: Story; round?: Round; which?: 'first' | 'second' }) {
   const { secondTry } = story;
   const reply = secondTry && which ? secondTry.replies[which === 'first' ? 0 : 1] ?? '' : story.reply;
-  // The checker's log is only about the reply that the Brain chose.
-  const check = !secondTry || which === secondTry.chosen ? story.check : undefined;
+  const check = secondTry && which ? secondTry.checks[which === 'first' ? 0 : 1] : story.check;
   const parsed = parseJson(reply);
   return (
     <div className="space-y-3">
@@ -527,8 +557,13 @@ function ReplyDetail({ story, round, which }: { story: Story; round?: Round; whi
           {round.replyTokens !== undefined && <Fact>{round.replyTokens.toLocaleString()} tokens written</Fact>}
         </div>
       )}
-      {check?.summary && <Quote label="Its sentence">{check.summary}</Quote>}
-      {check?.advice && <Quote label="Its general advice">{check.advice}</Quote>}
+      {/* The step "Checker" is about the reply that the Brain used, so what it said about the other one stands here. */}
+      {check && secondTry && which !== secondTry.chosen ? <CheckDetail check={check} story={story} /> : (
+        <>
+          {check?.summary && <Quote label="Its sentence">{check.summary}</Quote>}
+          {check?.advice && <Quote label="Its general advice">{check.advice}</Quote>}
+        </>
+      )}
       {parsed !== undefined ? (
         <JsonViewer data={parsed} title="The reply, exactly as the AI wrote it" initialExpanded className="rounded-md border border-border/80" />
       ) : reply ? (
@@ -539,17 +574,20 @@ function ReplyDetail({ story, round, which }: { story: Story; round?: Round; whi
   );
 }
 
-function CheckDetail({ check }: { check: Check }) {
+function CheckDetail({ check, story }: { check: Check; story: Story }) {
+  const names = recordNames(story);
   return (
     <div className="space-y-3 text-xs">
       {check.summary && (
         <div className="space-y-2">
-          <Quote label={!check.published ? 'The AI’s sentence (not shown)' : check.summaryDropped ? 'The AI’s sentence (hidden)' : 'The AI’s sentence (shown)'}>
+          <Quote label={!check.published ? 'The AI’s sentence (not shown)' : check.summaryDropped ? `The AI’s sentence (${check.summaryKept ? 'a part of it hidden' : 'hidden'})` : 'The AI’s sentence (shown)'}>
             {check.summary}
           </Quote>
           {check.unproven.length > 0 && (
             <p className={`rounded border px-2 py-1 ${TONE_STYLE.caution}`}>No proof found for: {check.unproven.join(', ')}</p>
           )}
+          {check.foundIn.length > 0 && <p className="text-muted-foreground">Not picked, but found: {check.foundIn.join('; ')}</p>}
+          {check.summaryKept && <Quote label="What the student sees of it">{check.summaryKept}</Quote>}
         </div>
       )}
       {check.proofs.map((proof) => (
@@ -564,6 +602,7 @@ function CheckDetail({ check }: { check: Check }) {
             {check.picks.map((pick, at) => (
               <li key={`${pick.ref}-${at}`} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="font-mono text-foreground">{pick.ref}</span>
+                {names.has(pick.ref) && <span className="text-foreground">{names.get(pick.ref)}</span>}
                 <span className={pick.shown && check.published ? 'text-emerald-300' : 'text-amber-300'}>
                   {pick.shown && check.published ? 'shown' : pick.reason ? 'left out' : 'not shown'}
                 </span>
@@ -576,7 +615,7 @@ function CheckDetail({ check }: { check: Check }) {
         </div>
       )}
       {check.advice && (
-        <p className="text-muted-foreground">General advice: {!check.published ? 'not shown' : check.adviceDropped ? 'hidden, because it named campus things' : 'shown'}.</p>
+        <p className="text-muted-foreground">General advice: {!check.published ? 'not shown' : check.adviceDropped ? `hidden, because it ${check.adviceDropped}` : 'shown'}.</p>
       )}
       {check.warnings.length > 0 && (
         <div>

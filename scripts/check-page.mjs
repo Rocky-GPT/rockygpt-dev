@@ -99,6 +99,13 @@ try {
     return { rows, warning: /could not be opened|could not be saved/.test(document.body.textContent) };
   });
 
+  const listed = (output) => {
+    try {
+      return Object.values(JSON.parse(output).all_names ?? {}).flatMap((group) => Object.keys(group));
+    } catch {
+      return [];
+    }
+  };
   const letters = (text) => text.replace(/\]\([^)]*\)/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
   let same = 0;
   let points = 0;
@@ -112,6 +119,9 @@ try {
     const bad = [];
     const is = (name, value) => { points++; if (!value) bad.push(name); };
     const refs = new Set((trace.tools ?? []).flatMap((tool) => (tool.records ?? []).map((item) => item.ref)));
+    // A picked name counts as a record. The Brain listed it without its record.
+    const names = new Set((trace.tools ?? []).flatMap((tool) => listed(tool.output)));
+    for (const { ref } of [...(check.items ?? []), ...(check.proofs ?? [])]) if (names.has(ref)) refs.add(ref);
     const picks = (check.items ?? []).filter((item) => refs.has(item.ref));
     const shown = new Set(check.published ? picks.filter((item) => item.shown).map((item) => item.ref) : []);
     const proofs = check.published ? check.proofs ?? [] : [];

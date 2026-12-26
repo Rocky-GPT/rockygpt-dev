@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { firstStep, readStory, storySteps } from '../lib/answer-story.ts';
+import { firstStep, readStory, recordNames, storySteps } from '../lib/answer-story.ts';
 
 // Replies of the real v4 Brain code, with made-up campus data and a scripted AI, so a change to the
 // Brain's trace that this page can't read shows up here once the file is made again.
@@ -41,6 +41,8 @@ test('each way an answer can come out has its own reason', () => {
     own_words: 'about_me',
     sentence_kept: 'sentence_cut',
     advice_lost: 'checked',
+    names_picked: 'checked',
+    names_unused: 'picked_nothing',
   });
 });
 
@@ -125,6 +127,30 @@ test('the checker says something about both replies', () => {
   // An older Brain kept only the check of the reply that it used.
   assert.deepEqual(story('second_try').secondTry.checks.map((check) => check?.summary), [undefined, 'The Registrar is in D-224.']);
   assert.equal(story('second_try_same').secondTry.checks.length, 1);
+});
+
+test('a name that the AI picked from a list is a record', () => {
+  const [lookup] = story('names_picked').rounds[0].lookups;
+  assert.deepEqual(lookup.names.map(({ group, names }) => [group, names.length]), [['Greek Life', 2], ['Student Organization', 4]]);
+  assert.deepEqual(lookup.records.map((item) => [item.title, item.kind, item.use, item.nameOnly, item.url]), [
+    ['Hillel', 'club', 'shown', true, 'https://www.ramapo.edu/clubs/0/'],
+    ['Newman Catholic', 'club', 'shown', true, 'https://www.ramapo.edu/clubs/1/'],
+    ['Sikh Student Club', 'club', 'shown', true, 'https://www.ramapo.edu/clubs/2/'],
+  ]);
+  assert.deepEqual([story('names_picked').used, story('names_picked').found], [3, 3]);
+  assert.deepEqual(story('names_picked').suspects, []);
+  assert.equal(recordNames(story('names_picked')).get(lookup.names[0].names[0].ref), 'Alpha Phi');
+  // A record that came whole stands in the list, too, and is not counted twice.
+  const both = structuredClone(replies.names_picked);
+  both.trace.tools[0].records.push({ ref: lookup.records[0].ref, kind: 'club', title: 'Hillel', url: '', snippet: 'Shabbat dinners.', usable: true });
+  assert.deepEqual([readStory({ raw: both }).used, readStory({ raw: both }).found], [3, 3]);
+});
+
+test('names that the AI did not pick are not "found nothing"', () => {
+  assert.match(story('names_unused').why.text, /^The Brain listed 6 names of that kind, and the AI decided that none of them/);
+  assert.deepEqual(story('names_unused').suspects, ['Round 1, “pottery (club)” found no record with these words, and the AI picked none of the 6 names that the Brain listed.']);
+  const [round] = steps('names_unused').filter((step) => step.kind === 'round');
+  assert.deepEqual([round.subtitle, round.state], ['1 lookup · 0 records found · 6 names listed', 'done']);
 });
 
 test('a hidden piece of advice says why', () => {

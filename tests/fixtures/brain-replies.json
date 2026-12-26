@@ -2864,5 +2864,184 @@
     ]
    }
   }
+ },
+ "names_picked": {
+  "answer": "There are 3 religious clubs: Hillel, Newman Catholic, and the Sikh Student Club.\n\n[Hillel](https://www.ramapo.edu/clubs/0/)  \nDescription — Shabbat dinners.\n\n[Newman Catholic](https://www.ramapo.edu/clubs/1/)  \nDescription — Mass on Sundays.\n\n[Sikh Student Club](https://www.ramapo.edu/clubs/2/)  \nDirectory entry",
+  "status": "answered",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/clubs/0/",
+    "title": "Hillel"
+   },
+   {
+    "id": "c2",
+    "url": "https://www.ramapo.edu/clubs/1/",
+    "title": "Newman Catholic"
+   },
+   {
+    "id": "c3",
+    "url": "https://www.ramapo.edu/clubs/2/",
+    "title": "Sikh Student Club"
+   }
+  ],
+  "requestId": "4c85f7e0-e7eb-44dc-a6a7-241b6cce214b",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"faith\", \"kind\": \"club\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 449,
+     "records": [],
+     "output": "{\"results\": [], \"related_other_kinds\": [], \"note\": \"`results` only have the words of your query. `all_names` holds every record of this kind. For a topic, read all of it: only you know which names fit. Select them by their refs, and the server prints the records.\", \"all_names\": {\"Greek Life\": {\"e1\": \"Alpha Phi\", \"e2\": \"Delta Zeta\"}, \"Student Organization\": {\"e3\": \"Hillel\", \"e4\": \"Newman Catholic\", \"e5\": \"Sikh Student Club\", \"e6\": \"Chess Club\"}}}",
+     "duration_ms": 2
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"There are 3 religious clubs: Hillel, Newman Catholic, and the Sikh Student Club.\", \"items\": [{\"ref\": \"e3\"}, {\"ref\": \"e4\"}, {\"ref\": \"e5\"}]}",
+   "timings": {
+    "total_ms": 3,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 2,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e3",
+      "shown": true
+     },
+     {
+      "ref": "e4",
+      "shown": true
+     },
+     {
+      "ref": "e5",
+      "shown": true
+     }
+    ],
+    "summary": "There are 3 religious clubs: Hillel, Newman Catholic, and the Sikh Student Club.",
+    "summary_dropped": null,
+    "summary_kept": "",
+    "other_language": false,
+    "unproven": [],
+    "found_in": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": null,
+    "warnings": []
+   }
+  }
+ },
+ "names_unused": {
+  "answer": "I didn’t find any matching entries in the checked campus records for that request.",
+  "status": "partial",
+  "citations": [],
+  "requestId": "f4f98250-4ff3-44e1-9855-a0e57b540425",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"pottery\", \"kind\": \"club\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 449,
+     "records": [],
+     "output": "{\"results\": [], \"related_other_kinds\": [], \"note\": \"`results` only have the words of your query. `all_names` holds every record of this kind. For a topic, read all of it: only you know which names fit. Select them by their refs, and the server prints the records.\", \"all_names\": {\"Greek Life\": {\"e1\": \"Alpha Phi\", \"e2\": \"Delta Zeta\"}, \"Student Organization\": {\"e3\": \"Hillel\", \"e4\": \"Newman Catholic\", \"e5\": \"Sikh Student Club\", \"e6\": \"Chess Club\"}}}",
+     "duration_ms": 2
+    }
+   ],
+   "calls_made": 2,
+   "spent_nusd": 1095000,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"outcome\":\"not_found\",\"items\":[]}",
+   "timings": {
+    "total_ms": 3,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 3,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "no_records",
+    "rejected_reason": null,
+    "outcome": "not_found",
+    "items": [],
+    "summary": "",
+    "summary_dropped": null,
+    "summary_kept": "",
+    "other_language": false,
+    "unproven": [],
+    "found_in": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": null,
+    "warnings": []
+   }
+  }
  }
 }

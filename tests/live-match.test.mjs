@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compareWithLive, readReport } from '../lib/live-match.ts';
 
-const now = { release_version: 'r2', code_version: 'c2', settings_version: 's2', query_embeddings: true };
+const now = { release_version: 'r2', code_version: 'c2', settings_version: 's2' };
 const match = (test, live) => compareWithLive(readReport(test), readReport(live));
 
-test('the same only when code, settings, data and search are all the same', () => {
+test('the same only when code, settings and data are all the same', () => {
   assert.equal(match(now, now).state, 'same');
-  const other = match({ ...now, release_version: 'r1', query_embeddings: false }, now);
+  const other = match({ ...now, release_version: 'r1', settings_version: 's1' }, now);
   assert.equal(other.state, 'different');
-  assert.equal(other.headline, 'Not the same as live: campus data, search by meaning');
+  assert.equal(other.headline, 'Not the same as live: settings, campus data');
 });
 
 test('a Brain that does not report its code is unknown, never the same', () => {

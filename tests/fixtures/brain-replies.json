@@ -9,7 +9,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "f89f1819-7023-4b4d-b84a-0bd8fcd80e81",
+  "requestId": "d5de3aac-f83c-4b1e-a9ee-194c09f98554",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -39,7 +39,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 5
+     "duration_ms": 4
     }
    ],
    "calls_made": 2,
@@ -52,8 +52,8 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 5,
-      "llm_ms": 0,
+      "tools_ms": 4,
+      "llm_ms": 1,
       "tokens": {
        "prompt_tokens": 4140,
        "completion_tokens": 60,
@@ -73,7 +73,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -92,6 +91,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -110,7 +110,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "813769a5-cf52-4af3-a202-9fe474be4786",
+  "requestId": "5b5387c2-8bff-4e81-8305-7a28a644a7a7",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -153,7 +153,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 4,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -174,7 +174,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -193,9 +192,11 @@
     ],
     "summary": "The Registrar is in D-224. Call (201) 684-7695.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [
      {
+      "ref": "e1",
       "title": "Registrar",
       "url": "https://www.ramapo.edu/registrar/",
       "facts": [
@@ -224,7 +225,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "961739e4-4e34-476d-b98e-9794e4f83e8e",
+  "requestId": "e50f069b-554c-43dd-b9b1-e50cc2c106a9",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -240,7 +241,7 @@
      "chars": 31,
      "records": [],
      "output": "{\"sections\": [], \"courses\": []}",
-     "duration_ms": 6
+     "duration_ms": 4
     },
     {
      "tool": "lookup_entity",
@@ -252,7 +253,7 @@
      "chars": 42,
      "records": [],
      "output": "{\"results\": [], \"related_other_kinds\": []}",
-     "duration_ms": 7
+     "duration_ms": 6
     },
     {
      "tool": "search_campus",
@@ -302,7 +303,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e2\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     },
     {
      "tool": "query_schedule",
@@ -314,7 +315,7 @@
      "chars": 51,
      "records": [],
      "output": "{\"error\": \"Unsupported schedule domain: 'weather'\"}",
-     "duration_ms": 1
+     "duration_ms": 0
     }
    ],
    "calls_made": 4,
@@ -322,12 +323,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"Submit a withdrawal form to the Registrar in D-224 by March 3.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}, {\"ref\": \"e2\", \"fields\": [\"office\", \"phone\"]}]}",
    "timings": {
-    "total_ms": 14,
+    "total_ms": 13,
     "steps": [
      {
       "round": 1,
       "tools": 3,
-      "tools_ms": 7,
+      "tools_ms": 6,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -338,7 +339,7 @@
      {
       "round": 2,
       "tools": 2,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -361,7 +362,7 @@
       "round": 4,
       "tools": 0,
       "tools_ms": 0,
-      "llm_ms": 0,
+      "llm_ms": 1,
       "tokens": {
        "prompt_tokens": 4180,
        "completion_tokens": 60,
@@ -370,7 +371,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -394,6 +394,7 @@
     ],
     "summary": "Submit a withdrawal form to the Registrar in D-224 by March 3.",
     "summary_dropped": "fact_without_proof",
+    "other_language": false,
     "unproven": [
      "march 3"
     ],
@@ -416,7 +417,7 @@
   "answer": "I didn’t find any matching entries in the checked campus records for that request.",
   "status": "partial",
   "citations": [],
-  "requestId": "e53a50b2-fa0d-47a6-9b9d-e0aba61e0743",
+  "requestId": "712c55a0-1a47-4ad2-b4a2-2d8156ac0d4b",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -440,7 +441,7 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"outcome\":\"not_found\",\"items\":[]}",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 2,
     "steps": [
      {
       "round": 1,
@@ -466,7 +467,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -477,6 +477,7 @@
     "items": [],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -489,7 +490,7 @@
   "answer": "General answer: Boil it for 9 minutes.",
   "status": "answered",
   "citations": [],
-  "requestId": "f0a78480-9657-42cf-a817-3803e5ffa666",
+  "requestId": "f2947fbc-4818-416d-9d19-ecb04e630228",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -515,7 +516,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -526,6 +526,7 @@
     "items": [],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -538,7 +539,7 @@
   "answer": "I couldn’t verify that in campus records. Could you narrow the question? If this is an emergency, call 911.",
   "status": "unavailable",
   "citations": [],
-  "requestId": "297d434e-e962-490c-a969-fccd9cd76f09",
+  "requestId": "615a9eae-f1f7-4f3c-817b-2938a6db744e",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -613,7 +614,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -624,9 +624,9 @@
     "items": [],
     "summary": "Sure! The Registrar is in D-999.",
     "summary_dropped": "fact_without_proof",
+    "other_language": false,
     "unproven": [
-     "D-999",
-     "999"
+     "D-999"
     ],
     "proofs": [],
     "advice": "",
@@ -654,7 +654,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "bacd5234-12cc-428f-98e6-b9ce6ed598f9",
+  "requestId": "5cc652c8-acfc-4def-8f6b-cf5812300c95",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -680,7 +680,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -691,6 +690,7 @@
     "items": [],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -710,7 +710,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "a3b43865-aff7-42d9-8a24-ac23bb60d59b",
+  "requestId": "4e659a0c-c010-41ee-93c7-a1c9c6ef7923",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -730,7 +730,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "027b35de-96df-4aad-8fed-33ef88e5b375",
+  "requestId": "cbff450b-bebb-4348-a775-fac7408d76bf",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -755,7 +755,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "44381007-a603-4bc2-901b-62ba55434eb2",
+  "requestId": "2de07aa8-5145-4142-8678-0a7a4200e83a",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -785,7 +785,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -793,12 +793,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 4,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4220,
@@ -819,7 +819,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": true,
    "check": {
@@ -838,6 +837,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -861,7 +861,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "9406dfca-058c-4059-92b3-2aa4082e70d9",
+  "requestId": "bc0ea4a2-7e51-446c-9b2e-c3b3b87027b2",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -899,12 +899,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224. Call (201) 684-7695.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 6,
+    "total_ms": 5,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 4,
+      "tools_ms": 3,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4300,
@@ -925,7 +925,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": true,
    "check": {
@@ -944,9 +943,11 @@
     ],
     "summary": "The Registrar is in D-224. Call (201) 684-7695.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [
      {
+      "ref": "e1",
       "title": "Registrar",
       "url": "https://www.ramapo.edu/registrar/",
       "facts": [
@@ -970,7 +971,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "c8a8882f-0da7-4863-9e1c-a41bfaa9cca6",
+  "requestId": "e631c007-dda3-4e96-9787-ce074f677e5c",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -996,7 +997,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": true,
    "check": {
@@ -1007,6 +1007,7 @@
     "items": [],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1026,7 +1027,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "b042e59b-61b5-4078-9009-c9390d05eccc",
+  "requestId": "6eeb349c-fc16-4572-b37e-ba37b7080ac9",
   "model": "code-safety",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1056,7 +1057,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1069,7 +1070,7 @@
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4220,
@@ -1090,7 +1091,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": true,
    "check": {
@@ -1101,9 +1101,9 @@
     "items": [],
     "summary": "Sure! The Registrar is in D-999.",
     "summary_dropped": "fact_without_proof",
+    "other_language": false,
     "unproven": [
-     "D-999",
-     "999"
+     "D-999"
     ],
     "proofs": [],
     "advice": "",
@@ -1123,7 +1123,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "a022e9c9-6cb5-4726-a092-bec18711e494",
+  "requestId": "0ae96902-d22d-4980-ac28-5b1e5b98534c",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1153,7 +1153,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1161,12 +1161,12 @@
    "pricing_multiplier": 1.0,
    "selection": "The Registrar is in **D-224**.",
    "timings": {
-    "total_ms": 6,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1187,7 +1187,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1198,14 +1197,15 @@
     "items": [],
     "summary": "The Registrar is in **D-224**.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [
      {
+      "ref": "e1",
       "title": "Registrar",
       "url": "https://www.ramapo.edu/registrar/",
       "facts": [
-       "D-224",
-       "224"
+       "D-224"
       ]
      }
     ],
@@ -1225,7 +1225,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "456c6d77-ceb1-4a0a-9f7b-d9719bcfae98",
+  "requestId": "3e4ba15c-56f6-49ca-bd8f-961ee40600c7",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1255,7 +1255,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 4
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1263,12 +1263,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"items\": [{\"ref\": \"e1\", \"fields\": [\"office\", \"mapUrl\"]}]}",
    "timings": {
-    "total_ms": 5,
+    "total_ms": 2,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 4,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1289,7 +1289,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1309,6 +1308,7 @@
     ],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1332,7 +1332,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "4941ccb9-26e8-41f4-aeec-844ca96220e7",
+  "requestId": "bee190bf-105b-4115-a5f4-39b07d201c55",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1362,7 +1362,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1370,12 +1370,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 4,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1396,7 +1396,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": false,
    "check": {
@@ -1415,6 +1414,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1433,7 +1433,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "9721cccc-9bc9-4de6-82ff-39ef059fd57b",
+  "requestId": "8fa3d3bb-be90-4c3e-9195-d7415e619cc2",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1463,7 +1463,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 3,
@@ -1471,12 +1471,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 6,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1508,7 +1508,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1527,6 +1526,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1553,7 +1553,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "45872c3e-1540-485d-85ee-bc42d9ec7af0",
+  "requestId": "8d26019a-a347-46c0-a407-0517bd5882d5",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1583,7 +1583,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 3,
@@ -1591,12 +1591,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224 and closes at 4:45 PM.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 5,
+    "total_ms": 6,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1628,7 +1628,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1647,6 +1646,7 @@
     ],
     "summary": "The Registrar is in D-224 and closes at 4:45 PM.",
     "summary_dropped": "fact_without_proof",
+    "other_language": false,
     "unproven": [
      "4:45 PM"
     ],
@@ -1675,7 +1675,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "caa8a52d-aff9-429d-a1e8-c24bf07c3f6e",
+  "requestId": "c57b5197-5be1-4b66-98d5-b6c83cb39b3a",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1705,7 +1705,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 3,
@@ -1713,7 +1713,7 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 5,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
@@ -1729,7 +1729,7 @@
      {
       "round": 2,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4180,
@@ -1750,7 +1750,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1769,6 +1768,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1795,7 +1795,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "1aeb0a98-e0c7-4632-83ab-359da923fcfc",
+  "requestId": "515eabea-2bd0-4d7a-bee8-20e0a9f1a476",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1825,7 +1825,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1833,12 +1833,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"outcome\": \"private\", \"summary\": \"I can't see your GPA. The Registrar in D-224 can help.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 4,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1859,7 +1859,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1878,6 +1877,7 @@
     ],
     "summary": "I can't see your GPA. The Registrar in D-224 can help.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -1887,7 +1887,7 @@
   }
  },
  "closed_day": {
-  "answer": "The Atrium is closed on Labor Day.\n\n[The Atrium](https://ramapo.sodexomyway.com)  \nClosed · 2026-09-07 · Monday · Closed for Labor Day\n\nCoverage is limited. Check the linked schedule before relying on it.",
+  "answer": "The Atrium is closed on Labor Day.\n\n[The Atrium](https://ramapo.sodexomyway.com)  \nMonday, September 7, 2026 · Closed · Closed for Labor Day\n\nCoverage is limited. Check the linked schedule before relying on it.",
   "status": "partial",
   "citations": [
    {
@@ -1896,7 +1896,7 @@
     "title": "The Atrium"
    }
   ],
-  "requestId": "a6b07d3e-e7d5-4202-b34e-e5cd150004c1",
+  "requestId": "8609937e-c6b4-4f9e-9677-ef8e1ce6e1b3",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -1948,7 +1948,7 @@
       }
      ],
      "output": "{\"domain\": \"dining_hours\", \"rows\": [{\"venue_id\": \"dining:dunkin\", \"venue_name\": \"Dunkin'\", \"day_of_week\": \"Saturday\", \"date\": null, \"open_time\": null, \"close_time\": null, \"is_closed\": 1, \"note\": \"Closed (rendered)\", \"source_url\": \"https://ramapo.sodexomyway.com\", \"ref\": \"e2\"}], \"coverage\": \"unknown\"}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -1961,7 +1961,7 @@
      {
       "round": 1,
       "tools": 2,
-      "tools_ms": 4,
+      "tools_ms": 5,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -1982,7 +1982,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -1998,6 +1997,7 @@
     ],
     "summary": "The Atrium is closed on Labor Day.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -2009,7 +2009,7 @@
   }
  },
  "closest": {
-  "answer": "Nothing is listed for September 20.\n\nI could verify only part of your request.\n\n[Hackathon](https://archway.ramapo.edu/ev1)  \n2026-10-30 · ASB · CS Club · Tech · 18:00 · 21:00\n\nCoverage is limited. Check the linked schedule before relying on it.",
+  "answer": "Nothing is listed for September 20.\n\nI could verify only part of your request.\n\n[Hackathon](https://archway.ramapo.edu/ev1)  \nFriday, October 30, 2026 · 6 PM to 9 PM · ASB · CS Club · Tech\n\nCoverage is limited. Check the linked schedule before relying on it.",
   "status": "partial",
   "citations": [
    {
@@ -2018,7 +2018,7 @@
     "title": "Hackathon"
    }
   ],
-  "requestId": "33010788-bc24-4071-85ae-280caddfb403",
+  "requestId": "b0647a52-25c0-42fa-a3bf-5d68059d3c65",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -2054,7 +2054,7 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"Nothing is listed for September 20.\", \"outcome\": \"partial\", \"items\": [{\"ref\": \"e1\"}]}",
    "timings": {
-    "total_ms": 3,
+    "total_ms": 4,
     "steps": [
      {
       "round": 1,
@@ -2080,7 +2080,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -2096,6 +2095,7 @@
     ],
     "summary": "Nothing is listed for September 20.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -2116,7 +2116,7 @@
     "title": "Registrar"
    }
   ],
-  "requestId": "caf58ad8-ea22-498e-864e-e5ca8ca52936",
+  "requestId": "545b2cf4-e272-4571-b815-56445ffebe78",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -2180,7 +2180,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -2199,6 +2198,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -2222,7 +2222,7 @@
     "url": "https://www.ramapo.edu/publicsafety/"
    }
   ],
-  "requestId": "f3b05010-07b0-4888-9d5b-f86f8f51a025",
+  "requestId": "27b8f31b-670f-40c6-abf4-7997ba30c4ff",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -2252,7 +2252,7 @@
       }
      ],
      "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
-     "duration_ms": 3
+     "duration_ms": 2
     }
    ],
    "calls_made": 2,
@@ -2260,12 +2260,12 @@
    "pricing_multiplier": 1.0,
    "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
    "timings": {
-    "total_ms": 5,
+    "total_ms": 3,
     "steps": [
      {
       "round": 1,
       "tools": 1,
-      "tools_ms": 3,
+      "tools_ms": 2,
       "llm_ms": 0,
       "tokens": {
        "prompt_tokens": 4140,
@@ -2286,7 +2286,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": true,
    "earlier_message": false,
    "check": {
@@ -2305,6 +2304,7 @@
     ],
     "summary": "The Registrar is in D-224.",
     "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",
@@ -2317,7 +2317,7 @@
   "answer": "Which office, program or date do you mean?",
   "status": "clarification",
   "citations": [],
-  "requestId": "b188698a-e2e1-41f0-9e5d-4e9f937a674d",
+  "requestId": "226e99c8-1e65-4cd6-ab38-921a3d268cbf",
   "model": "gpt-6-luna",
   "release_version": "20261222T084146Z-test",
   "trace": {
@@ -2343,7 +2343,6 @@
      }
     ]
    },
-   "embed_failures": [],
    "danger_first": false,
    "earlier_message": false,
    "check": {
@@ -2354,6 +2353,176 @@
     "items": [],
     "summary": "",
     "summary_dropped": null,
+    "other_language": false,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": []
+   }
+  }
+ },
+ "other_language": {
+  "answer": "The Registrar is in D-224.\n\n[Registrar](https://www.ramapo.edu/registrar/)  \nOffice — D-224",
+  "status": "answered",
+  "citations": [
+   {
+    "id": "c1",
+    "url": "https://www.ramapo.edu/registrar/",
+    "title": "Registrar"
+   }
+  ],
+  "requestId": "0c10ee71-7f87-4a95-bf55-ef7151cde15e",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [
+    {
+     "tool": "lookup_entity",
+     "args": "{\"query\": \"Registrar\", \"kind\": \"office\"}",
+     "round": 1,
+     "status": "ok",
+     "error": null,
+     "truncated": false,
+     "chars": 408,
+     "records": [
+      {
+       "ref": "e1",
+       "kind": "office",
+       "title": "Registrar",
+       "heading": "",
+       "url": "https://www.ramapo.edu/registrar/",
+       "snippet": "phone: (201) 684-7695 · office: D-224",
+       "links": [
+        "located_in: Academic Building D"
+       ],
+       "warning": "",
+       "usable": true
+      }
+     ],
+     "output": "{\"results\": [{\"id\": \"office:registrar\", \"kind\": \"office\", \"name\": \"Registrar\", \"aliases\": [\"Office of the Registrar\"], \"attrs\": {\"phone\": \"(201) 684-7695\", \"office\": \"D-224\"}, \"source_url\": \"https://www.ramapo.edu/registrar/\", \"captured_at\": null, \"edges\": [{\"direction\": \"out\", \"rel\": \"located_in\", \"target_id\": \"building:d\", \"target_kind\": \"building\", \"target_name\": \"Academic Building D\"}], \"ref\": \"e1\"}]}",
+     "duration_ms": 2
+    }
+   ],
+   "calls_made": 3,
+   "spent_nusd": 1647500,
+   "pricing_multiplier": 1.0,
+   "selection": "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
+   "timings": {
+    "total_ms": 4,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 1,
+      "tools_ms": 2,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 2,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     },
+     {
+      "round": 3,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4180,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "campus_records",
+    "rejected_reason": null,
+    "outcome": "answered",
+    "items": [
+     {
+      "ref": "e1",
+      "fields": [
+       "office"
+      ],
+      "shown": true
+     }
+    ],
+    "summary": "The Registrar is in D-224.",
+    "summary_dropped": null,
+    "other_language": false,
+    "unproven": [],
+    "proofs": [],
+    "advice": "",
+    "advice_dropped": false,
+    "warnings": []
+   },
+   "repair": {
+    "told": "The server did not show your summary, because the student writes English. Write it in English, or send the same reply again if they asked for the other language. Answer the student again by rule 11. Select or look up the record that says it, write it the way the record does (ten or 10), write the prices or the date that it comes from (\"3 x $9 = $27\", \"in 12 days, on March 3\"), or keep the sentence and leave only that out. Do not guess.",
+    "error": null,
+    "replies": [
+     "{\"summary\": \"La oficina de Registrar est\\u00e1 en la sala D-224, que es para los estudiantes.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}",
+     "{\"summary\": \"The Registrar is in D-224.\", \"items\": [{\"ref\": \"e1\", \"fields\": [\"office\"]}]}"
+    ]
+   }
+  }
+ },
+ "own_words": {
+  "answer": "I’m RockyGPT, an AI, not a person. I look up facts on Ramapo’s own pages and show you the link, so you can check them. I can be wrong.\n\nYou can ask me about offices, people, classes, menus, hours, events, clubs, shuttles and deadlines, or something general. I can’t see your student account, grades or schedule.\n\nRockyGPT is an independent project built by a Ramapo graduate. It is not an official Ramapo College service. It is also not Rocky the Roadrunner, the college’s own chatbot, and it never sends texts. It uses an AI model from OpenAI. The Privacy page on this site says what happens to your messages, and the About page says who to email if I got something wrong.",
+  "status": "answered",
+  "citations": [],
+  "requestId": "bd9dd47d-00a2-40d9-859b-8d7d5b42d632",
+  "model": "gpt-6-luna",
+  "release_version": "20261222T084146Z-test",
+  "trace": {
+   "path": "agent",
+   "tools": [],
+   "calls_made": 1,
+   "spent_nusd": 547500,
+   "pricing_multiplier": 1.0,
+   "selection": "I'm RockyGPT, the friendly bot of Ramapo College.",
+   "timings": {
+    "total_ms": 0,
+    "steps": [
+     {
+      "round": 1,
+      "tools": 0,
+      "tools_ms": 0,
+      "llm_ms": 0,
+      "tokens": {
+       "prompt_tokens": 4140,
+       "completion_tokens": 60,
+       "cached_tokens": 0
+      }
+     }
+    ]
+   },
+   "danger_first": false,
+   "earlier_message": false,
+   "check": {
+    "published": true,
+    "kind": "about_me",
+    "rejected_reason": null,
+    "outcome": "about_me",
+    "items": [],
+    "summary": "",
+    "summary_dropped": null,
+    "other_language": false,
     "unproven": [],
     "proofs": [],
     "advice": "",

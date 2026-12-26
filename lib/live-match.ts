@@ -13,8 +13,6 @@ export interface BrainReport {
   release?: string;
   code?: string;
   settings?: string;
-  /** Search by meaning is on, and not only search by keywords. */
-  byMeaning?: boolean;
   /** On = no menus and no dining hours, a link to the dining site instead. */
   diningFilter?: boolean;
 }
@@ -43,7 +41,6 @@ export function readReport(body: unknown): BrainReport {
     release: text(raw.release_version),
     code: text(raw.code_version),
     settings: text(raw.settings_version),
-    byMeaning: flag(raw.query_embeddings),
     // A Brain that does not know the filter shows the menus.
     diningFilter: flag(raw.dining_filter) ?? false,
   };
@@ -74,11 +71,6 @@ export function compareWithLive(test: BrainReport, live: BrainReport): LiveMatch
       same: `Both use ${test.release}.`,
       different: `Test: ${test.release}. Live: ${live.release}. Facts that changed in between come out differently.`,
       unknown: 'One of them does not say which data it uses.',
-    }),
-    line('Search by meaning', test.byMeaning, live.byMeaning, {
-      same: `${onOff(test.byMeaning) === 'on' ? 'On' : 'Off'} in both.`,
-      different: `Test: ${onOff(test.byMeaning)}. Live: ${onOff(live.byMeaning)}. Without it, only the exact words are searched.`,
-      unknown: 'One of them does not say.',
     }),
     line('Dining filter', test.diningFilter, live.diningFilter, {
       same: test.diningFilter

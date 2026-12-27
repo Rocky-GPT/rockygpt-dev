@@ -4,12 +4,10 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  ClipboardCopy,
-  Download,
-  FileDown,
+  CloudUpload,
+  Loader2,
   Maximize2,
   Minimize2,
-  Table2,
   PanelRightClose,
   PanelRightOpen,
   Trash2,
@@ -20,7 +18,6 @@ import { StatusPill } from '@/components/shell/StatusPill';
 import { inReadingOrder, listFilters, matchesFilter, runsWithChats } from '@/lib/answer-list';
 import { NEW_CHAT_LINE, pause, runName, runPool, type BulkPlan, type BulkQuestion } from '@/lib/bulk-run';
 import { buildChatRequest, validate, type HistoryMessage } from '@/lib/chat-request';
-import { exportConversation, exportTable } from '@/lib/turn-export';
 import { BulkRunner, type BulkProgress } from './BulkRunner';
 import { Composer } from './Composer';
 import { useAskSession } from './AskSession';
@@ -41,7 +38,7 @@ interface SendOptions {
 const BUSY_TRIES = 6;
 const BUSY_WAIT_MS = 10_000;
 
-type ConversationExportStatus = 'idle' | 'copied' | 'downloaded' | 'copy-error';
+type GitHubSave = { state: 'saving' } | { state: 'done'; good: boolean; text: string; list: Turn[] } | null;
 
 export function AskWorkbench() {
   const {
@@ -59,6 +56,7 @@ export function AskWorkbench() {
     storageWarning,
     runSaves,
     openRun,
+    saveToGitHub,
     liveMatch,
   } = useAskSession();
   const [busy, setBusy] = useState(false);
@@ -66,12 +64,9 @@ export function AskWorkbench() {
   const [inspectorWide, setInspectorWide] = useState(false);
   const [bulk, setBulk] = useState<BulkProgress | null>(null);
   const [filter, setFilter] = useState('all');
-  const [conversationExportOpen, setConversationExportOpen] = useState(false);
-  const [conversationExportStatus, setConversationExportStatus] =
-    useState<ConversationExportStatus>('idle');
-  const conversationExportRef = useRef<HTMLDivElement>(null);
-  const conversationExportTimerRef = useRef<number | null>(null);
+  const [gitHubSave, setGitHubSave] = useState<GitHubSave>(null);
   const turnsRef = useRef(turns);
+  const liveMatchRef = useRef(liveMatch);
   const problems = useMemo(() => validate(state), [state]);
   const ordered = useMemo(() => inReadingOrder(turns), [turns]);
   const pendingReply = turns.some(turn => turn.status === 'pending');
@@ -79,6 +74,10 @@ export function AskWorkbench() {
   useEffect(() => {
     turnsRef.current = turns;
   }, [turns]);
+
+  useEffect(() => {
+    liveMatchRef.current = liveMatch;
+  }, [liveMatch]);
 
   // The bulk run's progress and Stop button live in this page. Leaving the
   // page used to leave a paid run going with no way to stop it, writing turns
@@ -88,36 +87,6 @@ export function AskWorkbench() {
     bulkStopRef.current = bulk?.running ? bulk.stop : null;
   }, [bulk]);
   useEffect(() => () => bulkStopRef.current?.(), []);
-
-  useEffect(
-    () => () => {
-      if (conversationExportTimerRef.current !== null) {
-        window.clearTimeout(conversationExportTimerRef.current);
-      }
-    },
-    []
-  );
-
-  useEffect(() => {
-    if (!conversationExportOpen) return;
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (
-        conversationExportRef.current &&
-        !conversationExportRef.current.contains(event.target as Node)
-      ) {
-        setConversationExportOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setConversationExportOpen(false);
-    };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [conversationExportOpen]);
 
   const send = useCallback(
     async (message: string, options: SendOptions = {}): Promise<Turn> => {
@@ -165,9 +134,12 @@ export function AskWorkbench() {
       const settle = (patch: Partial<Turn>): Turn => {
         const finishedAt = Date.now();
         const totalUs = elapsedUs();
+        const match = liveMatchRef.current;
         write({
           ...current,
           ...patch,
+          // Kept with the answer: the run can be opened again after the live Brain has changed.
+          brains: match ? { headline: match.headline, test: match.test, live: match.live } : undefined,
           finishedAt,
           latencyMs: totalUs / 1_000,
           timing: { totalUs, preparedUs, headersUs, bodyUs, brainTotalUs },
@@ -280,41 +252,18 @@ export function AskWorkbench() {
       }
     });
     setBulk({ ...progress, running: false, stopped: controller.signal.aborted });
+    await save((turn) => turn.runId === runId);
   };
 
-  const conversationJson = () => exportConversation(ordered);
-
-  const showConversationExportStatus = (status: ConversationExportStatus) => {
-    if (conversationExportTimerRef.current !== null) {
-      window.clearTimeout(conversationExportTimerRef.current);
-    }
-    setConversationExportStatus(status);
-    conversationExportTimerRef.current = window.setTimeout(() => {
-      setConversationExportStatus('idle');
-      conversationExportTimerRef.current = null;
-    }, 2500);
+  const save = async (which: (turn: Turn) => boolean = () => true) => {
+    setGitHubSave({ state: 'saving' });
+    // Every reply, also one that came in after this function was made.
+    const list = turnsRef.current;
+    setGitHubSave({ state: 'done', list, ...(await saveToGitHub(list.filter(which))) });
   };
-
-  const copyConversation = async () => {
-    try {
-      await copyText(conversationJson());
-      showConversationExportStatus('copied');
-    } catch {
-      showConversationExportStatus('copy-error');
-    }
-  };
-
-  const download = (body: string, type: 'json' | 'csv') => {
-    const url = URL.createObjectURL(new Blob([body], { type: type === 'json' ? 'application/json' : 'text/csv' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `rockygpt-dev-conversation-${new Date().toISOString().slice(0, 19)}.${type}`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showConversationExportStatus('downloaded');
-  };
+  // It stands there only while the list is still the one that was saved.
+  const saved = gitHubSave?.state === 'done' && gitHubSave.list.length === turns.length
+    && gitHubSave.list.every((turn, index) => turn === turns[index]) ? gitHubSave : null;
 
   const filters = useMemo(() => listFilters(ordered), [ordered]);
   const chatRuns = useMemo(() => {
@@ -411,51 +360,16 @@ export function AskWorkbench() {
               <Trash2 className="h-4 w-4" />
             </HeaderButton>
             {turns.length > 0 && (
-              <div ref={conversationExportRef} className="relative">
-                <HeaderButton
-                  onClick={() => setConversationExportOpen((open) => !open)}
-                  title="Export every answer"
-                  expanded={conversationExportOpen}
-                >
-                  {conversationExportStatus === 'copied' ||
-                  conversationExportStatus === 'downloaded' ? (
-                    <Check className="h-4 w-4 text-emerald-400" />
-                  ) : (
-                    <Download className="h-4 w-4" />
-                  )}
-                </HeaderButton>
-                {conversationExportOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-white/15 bg-neutral-900/95 p-1.5 shadow-2xl backdrop-blur-2xl"
-                  >
-                    <ConversationExportItem
-                      icon={conversationExportStatus === 'copied' ? Check : ClipboardCopy}
-                      label={conversationExportStatus === 'copied' ? 'Copied JSON' : 'Copy JSON'}
-                      onClick={() => void copyConversation()}
-                    />
-                    <ConversationExportItem
-                      icon={conversationExportStatus === 'downloaded' ? Check : FileDown}
-                      label={
-                        conversationExportStatus === 'downloaded'
-                          ? 'Downloaded JSON'
-                          : 'Download JSON'
-                      }
-                      onClick={() => download(conversationJson(), 'json')}
-                    />
-                    <ConversationExportItem
-                      icon={Table2}
-                      label="Download table (CSV)"
-                      onClick={() => download(exportTable(ordered), 'csv')}
-                    />
-                    {conversationExportStatus === 'copy-error' && (
-                      <p role="status" className="px-2.5 pb-1 pt-2 text-xs leading-4 text-red-300">
-                        Couldn&apos;t copy JSON. Check this browser&apos;s clipboard permission.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+              <HeaderButton
+                onClick={() => void save()}
+                title={pendingReply || bulk?.running ? 'Save to GitHub, when every answer is in' : 'Save every answer to GitHub'}
+                disabled={pendingReply || bulk?.running || gitHubSave?.state === 'saving'}
+              >
+                <span className="flex items-center gap-2 text-xs">
+                  {gitHubSave?.state === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+                  {gitHubSave?.state === 'saving' ? 'Saving…' : 'Save to GitHub'}
+                </span>
+              </HeaderButton>
             )}
             {inspectorOpen && (
               <HeaderButton
@@ -489,6 +403,12 @@ export function AskWorkbench() {
       />
 
       {storageWarning && <p role="status" className="px-5 py-2 text-xs text-amber-300">{storageWarning}</p>}
+      {saved && (
+        <p role="status" className={`flex items-center gap-1.5 px-5 py-2 text-xs ${saved.good ? 'text-emerald-400' : 'text-amber-300'}`}>
+          {saved.good && <Check className="h-3.5 w-3.5 shrink-0" />}
+          <span className="min-w-0 break-words">{saved.text}</span>
+        </p>
+      )}
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         <div
           className={
@@ -621,12 +541,12 @@ function HeaderButton({
   onClick,
   title,
   children,
-  expanded,
+  disabled,
 }: {
   onClick: () => void;
   title: string;
   children: React.ReactNode;
-  expanded?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -634,51 +554,10 @@ function HeaderButton({
       onClick={onClick}
       title={title}
       aria-label={title}
-      aria-haspopup={expanded === undefined ? undefined : 'menu'}
-      aria-expanded={expanded}
-      className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      disabled={disabled}
+      className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
     >
       {children}
     </button>
   );
-}
-
-function ConversationExportItem({
-  icon: Icon,
-  label,
-  onClick,
-}: {
-  icon: typeof ClipboardCopy;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-white/10"
-    >
-      <Icon className="h-4 w-4 text-muted-foreground" />
-      {label}
-    </button>
-  );
-}
-
-async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const copied = document.execCommand('copy');
-    textarea.remove();
-    if (!copied) throw new Error('Clipboard access was denied.');
-  }
 }

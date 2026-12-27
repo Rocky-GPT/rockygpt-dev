@@ -3,13 +3,14 @@
  *
  * GET               lists the saved runs, newest first, and names their folder.
  * GET ?run=<name>   returns one run, in the form of lib/turn-export.ts.
- * PUT ?run=<name>   saves that run, over its own earlier copy.
+ * PUT ?run=<name>   saves that run, over its own earlier copy, and later sends it to GitHub (lib/runs-sync.ts).
  *
  * Like every page here, this only runs on the laptop (proxy.ts refuses deployments).
  */
 
 import { isRunName } from '@/lib/bulk-run';
 import { listRuns, readRun, runsFolder, saveRun } from '@/lib/runs-server';
+import { syncRunsSoon } from '@/lib/runs-sync';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -41,5 +42,6 @@ export async function PUT(request: Request) {
     const full = (error as NodeJS.ErrnoException).code === 'ENOSPC';
     return Response.json({ error: full ? 'The disk is full.' : 'The run could not be saved.' }, { status: 507 });
   }
+  syncRunsSoon();
   return Response.json({ saved: name });
 }

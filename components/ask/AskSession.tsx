@@ -43,6 +43,8 @@ interface AskSession {
   runSaves: Record<string, RunSave>;
   /** Puts a saved bulk run back in the list. Answers false when its file can't be read. */
   openRun: (runId: string) => Promise<boolean>;
+  /** Saves these turns on this computer and pushes them to GitHub. */
+  saveToGitHub: (turns: Turn[]) => Promise<{ good: boolean; text: string }>;
   liveMatch: LiveMatch | null;
 }
 
@@ -57,7 +59,7 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string>();
   const liveMatch = useLiveMatch();
-  const { saves: runSaves, noteSaved, openSavedRun } = useSavedRuns(turns, liveMatch);
+  const { saves: runSaves, noteSaved, openSavedRun, saveToGitHub } = useSavedRuns(turns);
   const restoredOnce = useRef(false);
   const storageReadable = useRef(true);
 
@@ -109,7 +111,7 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       // Preserve unreadable saved data instead of overwriting it with empty turns.
       storageReadable.current = false;
-      setStorageWarning('Could not restore tab storage. Keep this page open and export turns before leaving.');
+      setStorageWarning('Could not restore tab storage. Keep this page open, and save to GitHub before leaving.');
     }
     setReady(true);
   }, [noteSaved, openRun]);
@@ -131,7 +133,7 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
           save(turns.filter(turn => !turn.runId), runs);
           setStorageWarning(undefined);
         } catch {
-          setStorageWarning('This conversation could not be saved in this tab. Export turns before reloading or leaving.');
+          setStorageWarning('This conversation could not be saved in this tab. Save to GitHub before reloading or leaving.');
         }
       }
     }, SAVE_AFTER_MS);
@@ -154,9 +156,10 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
       storageWarning,
       runSaves,
       openRun,
+      saveToGitHub,
       liveMatch,
     }),
-    [state, turns, selectedId, inspectorOpen, inspectorTab, ready, storageWarning, runSaves, openRun, liveMatch]
+    [state, turns, selectedId, inspectorOpen, inspectorTab, ready, storageWarning, runSaves, openRun, saveToGitHub, liveMatch]
   );
 
   return <AskSessionContext.Provider value={value}>{children}</AskSessionContext.Provider>;

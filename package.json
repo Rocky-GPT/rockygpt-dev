@@ -13,7 +13,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "check:page": "node scripts/check-page.mjs"
+    "check:page": "node --experimental-strip-types scripts/check-page.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",

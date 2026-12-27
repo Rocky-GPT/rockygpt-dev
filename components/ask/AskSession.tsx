@@ -57,7 +57,7 @@ export function AskSessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string>();
   const liveMatch = useLiveMatch();
-  const { saves: runSaves, noteSaved, openSavedRun } = useSavedRuns(turns, liveMatch);
+  const { saves: runSaves, noteSaved, openSavedRun } = useSavedRuns(turns);
   const restoredOnce = useRef(false);
   const storageReadable = useRef(true);
 

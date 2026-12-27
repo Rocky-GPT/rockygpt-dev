@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { inReadingOrder } from '@/lib/answer-list';
-import type { LiveMatch } from '@/lib/live-match';
 import { exportConversation, turnsFromExport } from '@/lib/turn-export';
 import type { RunSave } from './BulkRunner';
 import type { Turn } from './types';
@@ -11,12 +10,12 @@ import type { Turn } from './types';
 const QUIET_MS = 1_500;
 const LONGEST_WAIT_MS = 30_000;
 
-async function put(runId: string, turns: Turn[], brains: LiveMatch | null): Promise<RunSave> {
+async function put(runId: string, turns: Turn[]): Promise<RunSave> {
   try {
     const response = await fetch(`/api/local/runs?run=${runId}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: exportConversation(inReadingOrder(turns), new Date(), { run: runId, brains: brains && { headline: brains.headline, test: brains.test, live: brains.live } }),
+      body: exportConversation(inReadingOrder(turns)),
     });
     if (response.ok) return { state: 'saved' };
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -35,15 +34,10 @@ function runsIn(turns: Turn[]): Map<string, Turn[]> {
 }
 
 /** Keeps a file of every bulk run in this tab, and writes it again when an answer or a mark changes. */
-export function useSavedRuns(turns: Turn[], brains: LiveMatch | null) {
+export function useSavedRuns(turns: Turn[]) {
   const [saves, setSaves] = useState<Record<string, RunSave>>({});
   const written = useRef(new Map<string, Turn[]>());
   const lastAt = useRef(0);
-  // Which code, settings and data answered, for the file. A new check alone does not write it again.
-  const brainsRef = useRef(brains);
-  useEffect(() => {
-    brainsRef.current = brains;
-  }, [brains]);
   // One file at a time and in order, so an older copy never lands on top of a newer one.
   const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -77,7 +71,7 @@ export function useSavedRuns(turns: Turn[], brains: LiveMatch | null) {
         written.current.set(runId, now);
         setSaves((previous) => ({ ...previous, [runId]: { state: 'saving' } }));
         queue.current = queue.current.then(async () => {
-          const save = await put(runId, now, brainsRef.current);
+          const save = await put(runId, now);
           setSaves((previous) => ({ ...previous, [runId]: save }));
         });
       }

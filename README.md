@@ -55,9 +55,14 @@ marks it wrong.
 ## Exports
 
 **Export** saves the whole list as JSON, for someone (often an AI) who has only the file, or as a table
-(CSV). The chat's `messages` are written once, and each turn's `request.messages` are indexes into them.
-Each turn has `why`, `suspects`, `records`, `mark`, `note`, its cost and time, and the Brain's `response`
-exactly as sent.
+(CSV). A saved run is the same JSON.
+
+The file starts with a `guide` that explains its fields. Then come the runs and whether the Brain matched the
+live one, and one line for each question: its number, `why`, `answerStatus`, `suspects`, `records`, `mark`,
+`note`, its cost and time, and the Brain's `response`. What the questions share is written once and named by
+index: the chat's `messages`, and the search results in `sources` (`lib/run-sources.ts`). Only exact copies
+are left out. "Open a saved run" puts them back, and gives the reply exactly as the Brain sent it. Runs saved
+before December 27, 2026 have no `format` and hold every reply whole. They still open.
 
 ## Running
 

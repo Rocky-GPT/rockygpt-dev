@@ -1,4 +1,5 @@
 import type { ChatRequestBody, HistoryMessage } from '@/lib/chat-request';
+import type { BrainMatch } from '@/lib/turn-export';
 
 /** How a turn came out, once it has. `pending` is not one of these. */
 export type TurnOutcome = 'ok' | 'declined' | 'failed';
@@ -75,6 +76,8 @@ export interface Turn {
     bodyUs?: number;
     brainTotalUs?: number;
   };
+  /** The Brain that answered beside the live one, as last read when the answer came. */
+  brains?: BrainMatch;
   /** The bulk run that sent it; never replayed as a typed question's history. */
   bulk?: boolean;
   runId?: string;

@@ -10,6 +10,7 @@
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { unpackReply } from '../lib/run-sources.ts';
 
 const run = process.argv[2];
 if (!run) throw new Error('Name a saved run, such as 2026-12-23T18-18-52-pasted-questions.');
@@ -113,7 +114,7 @@ try {
   const wrong = [];
   saved.turns.forEach((turn, at) => {
     const page = seen.rows[at];
-    const reply = turn.response ?? {};
+    const reply = unpackReply(turn.response, saved.sources) ?? {};
     const trace = reply.trace ?? {};
     const check = trace.check ?? {};
     const bad = [];

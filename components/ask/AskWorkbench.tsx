@@ -72,6 +72,7 @@ export function AskWorkbench() {
   const conversationExportRef = useRef<HTMLDivElement>(null);
   const conversationExportTimerRef = useRef<number | null>(null);
   const turnsRef = useRef(turns);
+  const liveMatchRef = useRef(liveMatch);
   const problems = useMemo(() => validate(state), [state]);
   const ordered = useMemo(() => inReadingOrder(turns), [turns]);
   const pendingReply = turns.some(turn => turn.status === 'pending');
@@ -79,6 +80,10 @@ export function AskWorkbench() {
   useEffect(() => {
     turnsRef.current = turns;
   }, [turns]);
+
+  useEffect(() => {
+    liveMatchRef.current = liveMatch;
+  }, [liveMatch]);
 
   // The bulk run's progress and Stop button live in this page. Leaving the
   // page used to leave a paid run going with no way to stop it, writing turns
@@ -165,9 +170,12 @@ export function AskWorkbench() {
       const settle = (patch: Partial<Turn>): Turn => {
         const finishedAt = Date.now();
         const totalUs = elapsedUs();
+        const match = liveMatchRef.current;
         write({
           ...current,
           ...patch,
+          // Kept with the answer: the run can be opened again after the live Brain has changed.
+          brains: match ? { headline: match.headline, test: match.test, live: match.live } : undefined,
           finishedAt,
           latencyMs: totalUs / 1_000,
           timing: { totalUs, preparedUs, headersUs, bodyUs, brainTotalUs },

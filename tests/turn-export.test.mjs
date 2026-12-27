@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { EARLIER_ANSWERS, EARLIER_MESSAGES } from '../lib/chat-request.ts';
-import { exportConversation, exportTable, exportTurn, turnsFromExport } from '../lib/turn-export.ts';
+import { exportConversation, exportTurn, turnsFromExport } from '../lib/turn-export.ts';
 
 const replies = JSON.parse(readFileSync(new URL('./fixtures/brain-replies.json', import.meta.url)));
 const startedAt = Date.parse('2026-12-22T14:05:09.000Z');
@@ -125,14 +125,6 @@ test('a file that is not a run opens as nothing', () => {
   for (const bad of [null, [], {}, { turns: [] }, { messages: [], turns: [{ question: 'hi', request: { messages: [4] } }] }]) {
     assert.equal(turnsFromExport(bad, () => 'x'), null);
   }
-});
-
-test('the table has one line for each question, and no cell can run as a formula', () => {
-  const table = exportTable([first, second, turn('=1+1', 'general')]);
-  assert.match(table, /^question,mark,/);
-  assert.match(table, /\n'=1\+1,/);
-  assert.match(table, /"said, ""call"""/);
-  assert.match(table, /Checked, proof added/);
 });
 
 test('a turn sent without older messages says how many were left out', () => {

@@ -1,6 +1,6 @@
 /**
  * @module lib/turn-export
- * The Ask & Inspect turns as the export and the saved runs write them.
+ * The Ask & Inspect turns as a saved run writes them.
  *
  * The file is read by whoever debugs a turn later, often an AI with only the file. It starts with a
  * guide to its own fields, and says for each question when it ran, which Brain and data answered, how
@@ -11,7 +11,7 @@
  */
 
 import type { Turn } from '../components/ask/types.ts';
-import { brainBody, partialByNote, readStory, type Story } from './answer-story.ts';
+import { partialByNote, readStory, type Story } from './answer-story.ts';
 import { EARLIER_MESSAGES, type ChatMessageInput, type ChatRequestBody } from './chat-request.ts';
 import type { LiveMatch } from './live-match.ts';
 import { packReply, SourceTable, unpackReply, type Source } from './run-sources.ts';
@@ -36,7 +36,7 @@ const GUIDE = {
   ],
   turns: {
     number: 'The question\u2019s place in this file, from 1.',
-    run: 'The bulk run it belongs to. Null when it was asked by hand.',
+    run: 'The saved run it belongs to. In a name that ends in "asked-by-hand", a person typed the questions one at a time.',
     chat: 'Which chat of the run. Questions of one chat share its memory.',
     status: 'Whether the request worked: "ok", "declined" (the bot said it can\u2019t answer) or "failed" (something broke). It does not say that the answer is right.',
     answerStatus: 'The bot\u2019s own `response.status`, and what it means here. "partial" often means only that a standard note stands under the answer.',
@@ -179,27 +179,6 @@ export function exportConversation(turns: Turn[], exportedAt: Date = new Date())
     ['sources', lines(tables.sources)],
   ];
   return `{\n${parts.map(([key, value]) => `${JSON.stringify(key)}: ${value}`).join(',\n')}\n}\n`;
-}
-
-/** One spreadsheet cell. A leading = + - @ would run as a formula in a spreadsheet. */
-function cell(value: unknown): string {
-  const text = value === null || value === undefined ? '' : String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) && typeof value !== 'number' ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
-
-/** One row per question, to read a run in a spreadsheet. */
-export function exportTable(turns: Turn[]): string {
-  const header = ['question', 'mark', 'note', 'expected', 'status', 'why', 'why in words', 'worth a look', 'answer', 'records found', 'records used', 'seconds', 'dollars', 'data release', 'request id'];
-  const rows = turns.map((turn) => {
-    const story = readStory({ raw: turn.raw, failure: turn.failure });
-    return [
-      turn.question, turn.mark, turn.note, turn.expected, story.status || turn.status, story.why.label, story.why.text,
-      story.suspects.join(' '), brainBody(turn.raw)?.answer ?? turn.failure, story.found, story.used,
-      turn.latencyMs === undefined ? '' : Math.round(turn.latencyMs / 100) / 10, story.usd, story.release, turn.requestId,
-    ].map(cell).join(',');
-  });
-  return [header.join(','), ...rows].join('\n') + '\n';
 }
 
 /** The turns of an export or a saved run of any format, to look at again. Null when the file is not one. */

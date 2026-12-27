@@ -7,7 +7,7 @@ is wrong. It is a sibling of the student site `rockygpt-ui`, and it only runs on
 
 | Page | Shows | Asks |
 |---|---|---|
-| Ask & Inspect | One question or a whole chat, every step of each answer, a bulk runner, marks and exports | `POST /v1/chat` |
+| Ask & Inspect | One question or a whole chat, every step of each answer, a bulk runner, marks and saved runs | `POST /v1/chat` |
 | Compare | The laptop Brain and the live Brain side by side, and both websites when switched on | `POST /v1/chat` on both Brains, `POST /api/chat` on both sites |
 | Repeat Test | Every question several times, each as a new chat, and if the answers agree | `POST /v1/chat`, 8 at once on the laptop Brain, 2 on the live one |
 | Health | If the test Brain is up, and if it is the same as the live one | `GET /health`, `GET /readiness` |
@@ -56,16 +56,18 @@ git clone git@github.com:Rocky-GPT/rockygpt-test-runs.git .data/rockygpt-test-ru
 .data/rockygpt-test-runs/sync
 ```
 
-`sync` copies runs both ways, and does not push a run that seems to hold a key or password. Two minutes after
-the last change to a run, this site calls `sync` by itself. Run it by hand to get runs from another computer.
+`sync` copies runs both ways, and does not push a run that seems to hold a key or password. This site calls
+`sync` when a bulk run ends, when you click **Save to GitHub**, and two minutes after the last change to a run.
+Run it by hand to get runs from another computer.
 
 On an answer: up and down arrows step through the list, left and right switch tabs, R marks it right and W
 marks it wrong.
 
-## Exports
+## Save to GitHub
 
-**Export** saves the whole list as JSON, for someone (often an AI) who has only the file, or as a table
-(CSV). A saved run is the same JSON.
+A bulk run is saved while it runs, and goes to `rockygpt-test-runs` when it ends. **Save to GitHub** does the
+same at any time, and also saves the questions you asked by hand, as `<time>-asked-by-hand`. The page says
+whether the push worked. There is one format, JSON, for someone (often an AI) who has only the file.
 
 The file starts with a `guide` that explains its fields. Then come the runs and whether the Brain matched the
 live one, and one line for each question: its number, `why`, `answerStatus`, `suspects`, `records`, `mark`,

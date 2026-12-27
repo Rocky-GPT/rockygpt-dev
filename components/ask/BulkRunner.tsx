@@ -53,7 +53,7 @@ export function BulkRunner({ progress, turns, save }: { progress: BulkProgress; 
           : `${chats === 1 ? 'One chat' : `${chats} chats`}. Every question remembers its chat, as on the student site. `}
         {save?.state === 'saving' && <Loader2 aria-label="Saving" className="inline h-3 w-3 animate-spin" />}
         {save?.state === 'saved' && <>Saved as <span className="font-mono">.data/runs/{runId}.json</span></>}
-        {save?.state === 'failed' && <span className="text-red-300">Not saved: {save.problem} Export it before you leave.</span>}
+        {save?.state === 'failed' && <span className="text-red-300">Not saved: {save.problem} Click “Save to GitHub” to try again before you leave.</span>}
       </p>
     </div>
   );

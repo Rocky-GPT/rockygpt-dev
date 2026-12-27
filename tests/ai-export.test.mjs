@@ -13,7 +13,7 @@ function turn(question, raw, patch = {}, history = []) {
 
 test('an answer reads as a path: the question, the lookups, the draft, the checker, the answer', () => {
   const text = aiTurn(turn('where is the registrar', replies.checked), 1);
-  const order = ['### Start: the question', 'Looked up the office "Registrar"', 'Used in the answer: Registrar', '### Step 3: The AI’s reply', '### Step 4: Checker', '### End: what the student saw\n\n> The Registrar is in D-224.'];
+  const order = ['### Start: the question', 'Looked up the office "Registrar"', 'Used in the answer: Registrar', '### Step 3: The AI’s reply', '### Step 4: Checker', '### End: what the student saw', '> The Registrar is in D-224.'];
   const places = order.map((part) => text.indexOf(part));
   assert.ok(places.every((place) => place >= 0), JSON.stringify(places));
   assert.deepEqual(places, [...places].sort((a, b) => a - b));

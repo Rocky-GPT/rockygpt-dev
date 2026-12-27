@@ -443,7 +443,7 @@ function refusalText(check: Check): string {
 }
 
 const ERRORS: Record<string, [string, string]> = {
-  turn_timeout: ['Ran out of time', 'The Brain stops an answer after 35 seconds, and this one was not finished.'],
+  turn_timeout: ['Ran out of time', 'The Brain stops an answer after 35 seconds (240 with Flex), and this one was not finished.'],
   budget_exhausted: ['Budget used up', 'The Brain’s money limit is reached, so it asks the AI nothing.'],
   budget_paused: ['Budget paused', 'The Brain’s money limit is paused, so it asks the AI nothing.'],
   turn_budget_exhausted: ['One answer’s limit reached', 'This one answer hit its own cost limit.'],

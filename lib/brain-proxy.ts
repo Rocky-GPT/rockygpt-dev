@@ -6,7 +6,8 @@ import { brainFailureBody, type FailureReason } from './brain-failure';
 import { refusesOmittedMessages, withoutOmittedMessages } from './chat-request';
 
 const PROBE_TIMEOUT_MS = 5_000;
-const CHAT_TIMEOUT_MS = 60_000;
+/** A Brain stops an answer by itself after 35 seconds, or 240 when it uses OpenAI's slower Flex mode. */
+const CHAT_TIMEOUT_MS = 270_000;
 
 function targetFor(path: string, address: ServiceAddress = brainAddress()): string | null {
   const { url } = address;
@@ -128,9 +129,9 @@ export async function proxyBrainChat(request: Request): Promise<Response> {
     // A development Brain then adds its `trace`: every step of the answer. The student app
     // never asks, and a production Brain ignores it.
     headers.set('x-rockygpt-diagnostics', '1');
-    // The timeout alone kept a closed Dev tab's turn running on the Brain for up to
-    // a minute; the student route already passes its tab's signal (09-29). Each send
-    // gets its own timer, so the 422 retry still has the full minute.
+    // The timeout alone kept a closed Dev tab's turn running on the Brain until it ended;
+    // the student route already passes its tab's signal (09-29). Each send gets its own
+    // timer, so the 422 retry still has the full time.
     const send = (body: string) =>
       fetch(target, {
         method: 'POST',

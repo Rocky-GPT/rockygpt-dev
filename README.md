@@ -49,6 +49,16 @@ says beside each answer. Frozen sets stay locked.
 Every run is saved by itself in `.data/runs/<time>-<name>.json`, which Git ignores, together with your
 marks, notes and which Brain answered. "Open a saved run" brings it back.
 
+Runs can also go to the private repository `rockygpt-test-runs`. Set it up once on each computer:
+
+```bash
+git clone git@github.com:Rocky-GPT/rockygpt-test-runs.git .data/rockygpt-test-runs
+.data/rockygpt-test-runs/sync
+```
+
+`sync` copies runs both ways, and does not push a run that seems to hold a key or password. Two minutes after
+the last change to a run, this site calls `sync` by itself. Run it by hand to get runs from another computer.
+
 On an answer: up and down arrows step through the list, left and right switch tabs, R marks it right and W
 marks it wrong.
 

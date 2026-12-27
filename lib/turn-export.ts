@@ -25,6 +25,7 @@ export type BrainMatch = Pick<LiveMatch, 'headline' | 'test' | 'live'>;
 const GUIDE = {
   about: 'Questions asked of RockyGPT, a campus assistant for Ramapo College students, on its developer site. Each turn is one question, in the order it was read, with the answer the student would see and how the bot got to it.',
   notGraded: 'Nobody has graded these answers, except where `mark` is "right" or "wrong". `why.label`, such as "Checked", is the bot\u2019s own automatic check. It looks only at numbers, dates, times, prices, rooms, phones and emails, so a "Checked" answer can still be wrong, incomplete or off topic.',
+  layout: 'Every turn, message and source stands on a line of its own, and indexes count from 0. The file is large, so read one turn and then only the messages and sources that it names.',
   howToFollowOneAnswer: [
     '`question` is what the student wrote, and `sentWith` says how much of the chat the bot was given with it.',
     '`response.trace.tools` are the lookups in order. `args` is what the AI searched for, and `round` groups those that ran together.',

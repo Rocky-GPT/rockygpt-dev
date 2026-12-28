@@ -1,7 +1,7 @@
 /**
- * Sends saved runs to the private repository `rockygpt-test-runs`, when it is cloned at
- * `.data/rockygpt-test-runs`. Its own `sync` script checks for keys, commits and pushes. It lets one
- * sync run at a time, so two calls never meet in git.
+ * Sends saved runs to the private repository `rockygpt-test-runs`, when it is cloned at `test-runs`. Its own
+ * `sync` script checks for keys, commits and pushes. It lets one sync run at a time, so two calls never meet
+ * in git.
  */
 
 import 'server-only';
@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { readSync, type SyncResult } from './sync-result';
 
-const SYNC = path.join(process.cwd(), '.data', 'rockygpt-test-runs', 'sync');
+const SYNC = path.join(process.cwd(), 'test-runs', 'sync');
 
 /** A run is saved again after every few answers, so wait until it has been quiet this long. */
 const QUIET_MS = 120_000;

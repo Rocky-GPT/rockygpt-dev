@@ -11,6 +11,9 @@
 # local data: Jev's feedback tags
 /.data/
 
+# saved test runs: a clone of the private repository rockygpt-test-runs
+/test-runs/
+
 # debug
 npm-debug.log*
 

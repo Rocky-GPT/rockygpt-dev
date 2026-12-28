@@ -46,19 +46,22 @@ order and remember it. Several chats can run at the same time. "Each question al
 question sets of the `rockygpt-evals` folder next to this one can be loaded, and show what a good reply
 says beside each answer. Frozen sets stay locked.
 
-Every run is saved by itself in `.data/runs/<time>-<name>.json`, which Git ignores, together with your
+Every run is saved by itself in `test-runs/runs/<time>-<name>.json`, which Git ignores, together with your
 marks, notes and which Brain answered. "Open a saved run" brings it back.
 
-Runs can also go to the private repository `rockygpt-test-runs`. Set it up once on each computer:
+`test-runs` is a clone of the private repository `rockygpt-test-runs`. Set it up once on each computer, before
+the first bulk run there:
 
 ```bash
-git clone git@github.com:Rocky-GPT/rockygpt-test-runs.git .data/rockygpt-test-runs
-.data/rockygpt-test-runs/sync
+git clone git@github.com:Rocky-GPT/rockygpt-test-runs.git test-runs
 ```
 
-`sync` copies runs both ways, and does not push a run that seems to hold a key or password. This site calls
-`sync` when a bulk run ends, when you click **Save to GitHub**, and two minutes after the last change to a run.
-Run it by hand to get runs from another computer.
+If you ran a test first, `test-runs` is already there. Rename it, clone, and move its runs into
+`test-runs/runs`.
+
+`test-runs/sync` sends your runs and gets those of other computers. It does not push a run that seems to hold
+a key or password. This site calls it when a bulk run ends, when you click **Save to GitHub**, and two minutes
+after the last change to a run. Run it by hand to get the newest runs from another computer.
 
 On an answer: up and down arrows step through the list, left and right switch tabs, R marks it right and W
 marks it wrong.

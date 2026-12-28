@@ -33,8 +33,8 @@ test('a 30-turn conversation travels whole: Q29 still carries Q4-Q6 (09-29)', ()
 const inTurns = (messages) => messages.every((message, i) => message.role === (i % 2 ? 'assistant' : 'user'));
 const characters = (messages) => messages.reduce((sum, message) => sum + message.content.length, 0);
 
-test('past 80 messages the oldest questions become a list, and the Brain is told how many answers are missing', () => {
-  const history = exchanges(45);
+test('past 1,000 messages the oldest questions become a list, and the Brain is told how many answers are missing', () => {
+  const history = exchanges(505);
   const sent = body(history, 'And now?');
   assert.equal(sent.messages.length, HISTORY_MESSAGES - 1, 'the list takes two places, and a chat opens with a question');
   assert.ok(inTurns(sent.messages));
@@ -68,19 +68,22 @@ test('a long answer is clipped by its age and says so, and the latest answer goe
 });
 
 test('past the character budget the oldest exchanges go, and their questions stay', () => {
-  const history = exchanges(40, (i) => `Tell me more about ${i}`, () => 'x'.repeat(5_000));
+  const history = exchanges(300, (i) => `Tell me more about ${i} ${'y'.repeat(400)}`, () => 'x'.repeat(5_000));
   const sent = body(history, 'Go on');
   assert.ok(characters(sent.messages) <= HISTORY_CHARACTERS);
   assert.ok(inTurns(sent.messages));
   const text = sent.messages.map((message) => message.content).join('\n');
-  for (let i = 0; i < 40; i += 1) assert.ok(text.includes(`Tell me more about ${i}`));
-  assert.equal(sent.omittedMessages, 40 - sent.messages.filter((message) => message.content.startsWith('x')).length);
+  for (let i = 0; i < 300; i += 1) assert.ok(text.includes(`Tell me more about ${i} y`), `question ${i}`);
+  // The Brain takes no message over 16,000 characters, so the list comes in several.
+  assert.ok(sent.messages.filter((message) => message.content.startsWith(EARLIER_MESSAGES)).length > 1);
+  assert.ok(sent.messages.every((message) => message.content.length <= 16_000));
+  assert.equal(sent.omittedMessages, 300 - sent.messages.filter((message) => message.content.startsWith('x')).length);
 });
 
 test('multibyte history stays under the byte cap the character budget misses (C03)', () => {
-  // 22,505 characters but 67,873 JSON bytes: over the Brain's 64 KB body cap.
+  // Three bytes for each character, so 100,000 characters are far above the 100,000 bytes of English.
   const history = exchanges(
-    40,
+    90,
     () => '校'.repeat(500),
     () => '园'.repeat(4_000)
   );

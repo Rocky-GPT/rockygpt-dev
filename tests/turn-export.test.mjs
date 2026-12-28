@@ -140,4 +140,7 @@ test('the list of older messages is not counted as messages of the chat', () => 
   ]);
   late.request.omittedMessages = 3;
   assert.equal(exportTurn(late).sentWith, '2 earlier messages, and 2 older of the student as a short list (3 older not sent)');
+  // A very long chat has several lists.
+  late.request.messages.unshift(...late.request.messages.slice(0, 2));
+  assert.equal(exportTurn(late).sentWith, '2 earlier messages, and 4 older of the student as a short list (3 older not sent)');
 });

@@ -6,7 +6,8 @@ import { brainFailureBody, type FailureReason } from './brain-failure';
 import { refusesOmittedMessages, withoutOmittedMessages } from './chat-request';
 
 const PROBE_TIMEOUT_MS = 5_000;
-const CHAT_TIMEOUT_MS = 60_000;
+// The Brain needs at most 88 seconds, and the student site waits as long as this.
+const CHAT_TIMEOUT_MS = 90_000;
 
 function targetFor(path: string, address: ServiceAddress = brainAddress()): string | null {
   const { url } = address;

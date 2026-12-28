@@ -37,19 +37,21 @@ export function validate(state: ComposerState): ValidationProblem[] {
  * student site's own (rockygpt-ui lib/chat-conversation.ts, `buildChatRequest`), so a bulk run tests
  * the memory that a student gets. Change both together.
  */
-export const HISTORY_MESSAGES = 80;
-export const HISTORY_CHARACTERS = 24_000;
+export const HISTORY_MESSAGES = 1_000;
+export const HISTORY_CHARACTERS = 100_000;
 /** The answer before the latest one and any old question are clipped at this, not dropped. */
 export const OLD_MESSAGE_CHARACTERS = 4_000;
 /** An older answer keeps its own words, without the pages it quoted. */
 export const OLD_ANSWER_CHARACTERS = 1_000;
 /** The latest answer goes whole, up to the Brain's own limit for one message. */
 export const LATEST_ANSWER_CHARACTERS = 16_000;
-/** What the student wrote before the window opens still travels, as one list this long. */
-export const EARLIER_CHARACTERS = 6_000;
+/** What the student wrote before the window opens still travels, as a list of about this size. */
+export const EARLIER_CHARACTERS = 60_000;
+/** A line of that list, as long as there is room for all of them. */
+const EARLIER_LINE = 300;
 export const EARLIER_MESSAGES = 'Earlier in this chat I wrote these messages, oldest first:';
 export const EARLIER_ANSWERS = '[The answers to those messages are not sent again.]';
-export const HISTORY_BYTES = 60 * 1024;
+export const HISTORY_BYTES = 360 * 1024;
 /** What the student site puts in the place of an answer that never came. */
 export const FAILED_TURN_MESSAGE = 'The previous request failed. No answer was delivered.';
 
@@ -83,23 +85,32 @@ function requestBody(messages: ChatMessageInput[], omittedMessages: number): Cha
   return omittedMessages > 0 ? { messages, omittedMessages } : { messages };
 }
 
-/** What the student wrote before the window, as one exchange. The oldest go when it is too long. */
-function earlierMessages(older: ChatMessageInput[]): { exchange: ChatMessageInput[]; listed: number } {
-  const lines: string[] = [];
-  let room = EARLIER_CHARACTERS - EARLIER_MESSAGES.length;
-  for (const { content } of older.filter((message) => message.role === 'user').reverse()) {
-    const text = content.replace(/\s+/g, ' ').trim();
-    const line = `\n- ${text.length > 300 ? `${text.slice(0, 299)}…` : text}`;
-    if (line.length > room) break;
-    lines.unshift(line);
-    room -= line.length;
+/**
+ * What the student wrote before the window, as exchanges, oldest first. No message is ever left
+ * out: when the list gets too long, all its lines get shorter by the same measure.
+ */
+function earlierMessages(older: ChatMessageInput[]): { exchanges: ChatMessageInput[]; listed: number } {
+  const texts = older
+    .filter((message) => message.role === 'user')
+    .map((message) => message.content.replace(/\s+/g, ' ').trim());
+  let longest = EARLIER_LINE;
+  let lines: string[];
+  do {
+    lines = texts.map((text) => `\n- ${text.length > longest ? `${text.slice(0, longest - 1)}…` : text}`);
+    longest = Math.floor(longest * 0.8);
+  } while (longest > 1 && lines.reduce((total, line) => total + line.length, 0) > EARLIER_CHARACTERS);
+
+  const lists: string[] = [];
+  for (const line of lines) {
+    const last = lists.at(-1);
+    if (last === undefined || last.length + line.length > LATEST_ANSWER_CHARACTERS) lists.push(EARLIER_MESSAGES + line);
+    else lists[lists.length - 1] += line;
   }
-  if (lines.length === 0) return { exchange: [], listed: 0 };
   return {
-    exchange: [
-      { role: 'user', content: EARLIER_MESSAGES + lines.join('') },
+    exchanges: lists.flatMap<ChatMessageInput>((content) => [
+      { role: 'user', content },
       { role: 'assistant', content: EARLIER_ANSWERS },
-    ],
+    ]),
     listed: lines.length,
   };
 }
@@ -141,8 +152,8 @@ export function buildChatRequest(chat: readonly HistoryMessage[], question: stri
   for (let start = 0; start <= history.length; start += 1) {
     // The Brain requires a chat to open with a question.
     if (start < history.length && history[start].role !== 'user') continue;
-    const { exchange, listed } = earlierMessages(history.slice(0, start));
-    const request = requestBody([...exchange, ...history.slice(start), current], start - listed);
+    const { exchanges, listed } = earlierMessages(history.slice(0, start));
+    const request = requestBody([...exchanges, ...history.slice(start), current], start - listed);
     if (fits(request)) return request;
   }
   return requestBody([current], history.length);

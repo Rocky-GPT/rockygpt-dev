@@ -101,9 +101,10 @@ function sentWith({ request, bulk }: Turn): string {
   }
   const left = omitted ? ` (${omitted} older not sent)` : '';
   if (!before[0]?.content.startsWith(EARLIER_MESSAGES)) return `${count(before.length, 'earlier message')}${left}`;
-  // The first two are not messages of the chat. They list what the student wrote before the others.
-  const listed = before[0].content.split('\n- ').length - 1;
-  return `${count(before.length - 2, 'earlier message')}, and ${listed} older of the student as a short list${left}`;
+  // A list and the line after it are not messages of the chat. A long chat has several lists.
+  const lists = before.filter(({ content }) => content.startsWith(EARLIER_MESSAGES));
+  const listed = lists.reduce((total, { content }) => total + content.split('\n- ').length - 1, 0);
+  return `${count(before.length - 2 * lists.length, 'earlier message')}, and ${listed} older of the student as a short list${left}`;
 }
 
 /** The Brain's own status in words. "partial" alone read as an incomplete answer (12-27). */

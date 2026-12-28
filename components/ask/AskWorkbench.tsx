@@ -228,12 +228,13 @@ export function AskWorkbench() {
 
   const startBulk = async (plan: BulkPlan) => {
     const controller = new AbortController();
-    const runId = runName(new Date(), plan.name);
+    const total = plan.chats.reduce((sum, chat) => sum + chat.length, 0);
+    const runId = runName(new Date(), plan.name, total);
     const progress: BulkProgress = {
       runId,
       running: true,
       stopped: false,
-      total: plan.chats.reduce((sum, chat) => sum + chat.length, 0),
+      total,
       chats: plan.chats.length,
       stop: () => controller.abort(),
     };

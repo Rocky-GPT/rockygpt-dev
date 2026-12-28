@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inReadingOrder, listFilters, matchesFilter, remembered, runsWithChats } from '../lib/answer-list.ts';
-import { chatsFrom, isRunName, pause, runName, runPool } from '../lib/bulk-run.ts';
+import { chatsFrom, isRunName, pause, readRunName, runName, runPool } from '../lib/bulk-run.ts';
 
 const words = (chats) => chats.map((chat) => chat.map((item) => item.question));
 
@@ -37,11 +37,19 @@ test('chats run side by side up to the limit, and a stop starts no new one', asy
 });
 
 test('a run name is safe as a file name', () => {
-  const name = runName(new Date('2026-12-22T14:05:09.123Z'), 'Fresh practice / 3 ../..');
-  assert.equal(name, '2026-12-22T14-05-09-fresh-practice-3');
-  assert.ok(isRunName(name));
-  assert.ok(isRunName(runName(new Date(), '???')));
-  for (const bad of ['../secrets', '2026-12-22T14-05-09-a/b', '2026-12-22T14-05-09-a.json', '', null]) assert.ok(!isRunName(bad));
+  const at = new Date(2026, 11, 2, 9, 5, 7);
+  const name = runName(at, 'Fresh practice / 3 ../..', 45);
+  assert.equal(name, '2026-12-02 09.05.07 - Fresh practice 3 - 45 questions');
+  assert.equal(runName(at, '', 1), '2026-12-02 09.05.07 - 1 question');
+  assert.equal(runName(at, 'Asked by hand'), '2026-12-02 09.05.07 - Asked by hand');
+  for (const good of [name, runName(at, '???', 12), runName(at, 'x'.repeat(200), 1000), '2026-12-22T14-05-09-a']) assert.ok(isRunName(good), good);
+  for (const bad of ['../secrets', '2026-12-22T14-05-09-a/b', '2026-12-22T14-05-09-a.json', `${name}.json`, '2026-12-02 09.05.07 - ../a', '', null]) assert.ok(!isRunName(bad));
+});
+
+test('a run name says when it started and what it is, also an old one in UTC', () => {
+  const at = new Date(2026, 11, 2, 21, 5, 7);
+  assert.deepEqual(readRunName(runName(at, 'Fresh practice', 45)), { startedAt: at, label: 'Fresh practice - 45 questions' });
+  assert.deepEqual(readRunName('2026-12-22T14-05-09-fresh-practice'), { startedAt: new Date('2026-12-22T14:05:09Z'), label: 'fresh-practice' });
 });
 
 const turn = (localId, patch = {}) => ({ localId, question: localId, status: 'ok', request: { messages: [{ role: 'user', content: localId }] }, ...patch });

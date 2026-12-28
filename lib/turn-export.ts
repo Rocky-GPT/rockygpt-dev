@@ -36,7 +36,7 @@ const GUIDE = {
   ],
   turns: {
     number: 'The question\u2019s place in this file, from 1.',
-    run: 'The saved run it belongs to. In a name that ends in "asked-by-hand", a person typed the questions one at a time.',
+    run: 'The saved run it belongs to. In a name that ends in "Asked by hand", a person typed the questions one at a time.',
     chat: 'Which chat of the run. Questions of one chat share its memory.',
     status: 'Whether the request worked: "ok", "declined" (the bot said it can\u2019t answer) or "failed" (something broke). It does not say that the answer is right.',
     answerStatus: 'The bot\u2019s own `response.status`, and what it means here. "partial" often means only that a standard note stands under the answer.',

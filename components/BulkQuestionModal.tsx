@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, FolderOpen, Layers, Lock, Play, Sparkles, Trash2, X } from 'lucide-react';
 import { MODAL_OVERLAY } from '@/components/modalShell';
 import { useAccessibleDialog } from '@/components/useAccessibleDialog';
-import { AT_ONCE_CHOICES, chatsFrom, type BulkPlan, type BulkQuestion } from '@/lib/bulk-run';
+import { AT_ONCE_CHOICES, chatsFrom, readRunName, type BulkPlan, type BulkQuestion } from '@/lib/bulk-run';
 import capabilityTestQuestions from '@/lib/capability-test-questions.json';
 import { COST_PER_ANSWER, LOUD_DOLLARS } from '@/lib/cost';
 import { formatDollars } from '@/lib/laptop-vs-production';
@@ -157,7 +157,7 @@ export function BulkQuestionModal({ isOpen, onClose, onStart, onOpenRun, session
   const start = () => {
     if (questions === 0) return;
     store(LAST_RUN_KEY, JSON.stringify({ text, atOnce, delayMs }));
-    onStart({ name: setName, chats, atOnce, delayMs });
+    onStart({ name: setName === PASTED ? '' : setName, chats, atOnce, delayMs });
     onClose();
   };
 
@@ -206,9 +206,10 @@ export function BulkQuestionModal({ isOpen, onClose, onStart, onOpenRun, session
               <Menu label="Open a saved run" icon={FolderOpen} open={menu === 'runs'} onToggle={() => openMenu('runs')}>
                 {runs === null && <MenuNote>Looking…</MenuNote>}
                 {runs?.length === 0 && <MenuNote>No runs yet. Every bulk run is saved by itself.</MenuNote>}
-                {runs?.map((run) => (
-                  <MenuRow key={run.name} label={run.name.slice(20)} detail={savedWhen(run.name)} onClick={() => void reopen(run.name)} />
-                ))}
+                {runs?.map((run) => {
+                  const { startedAt, label } = readRunName(run.name);
+                  return <MenuRow key={run.name} label={label} detail={savedWhen(startedAt)} onClick={() => void reopen(run.name)} />;
+                })}
               </Menu>
               {text && (
                 <button type="button" onClick={() => { load(PASTED, '', true); store(DRAFT_KEY, ''); }} className="flex items-center gap-1 text-xs text-red-400 transition-colors hover:text-red-300">
@@ -270,10 +271,8 @@ export function BulkQuestionModal({ isOpen, onClose, onStart, onOpenRun, session
   );
 }
 
-/** `2026-12-22T14-05-09-fresh` was started at 14:05:09 UTC; shown in this computer's own time. */
-function savedWhen(name: string): string {
-  const at = new Date(`${name.slice(0, 11)}${name.slice(11, 19).replaceAll('-', ':')}Z`);
-  return at.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function savedWhen(startedAt: Date): string {
+  return startedAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function Menu({ label, icon: Icon, open, onToggle, children }: { label: string; icon: typeof Sparkles; open: boolean; onToggle: () => void; children: React.ReactNode }) {

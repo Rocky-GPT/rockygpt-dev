@@ -13,7 +13,7 @@ export interface SyncResult {
 
 /** The script ends with 0 when it sent everything, 1 when it held runs back, and 2 when git failed. */
 export function readSync(code: number | null, stdout: string, stderr: string): SyncResult {
-  const held = [...stdout.matchAll(/^NOT PUSHED (\S+?)(?:\.json)?:/gm)].map((match) => match[1]);
+  const held = [...stdout.matchAll(/^NOT PUSHED (.+?)(?:\.json)?: /gm)].map((match) => match[1]);
   if (code === 0 || (code === 1 && held.length > 0)) return { state: 'pushed', held };
   // Git explains itself in many lines. The one with the cause starts with "fatal" or "error".
   const cause = /\b(?:fatal|error): .*/i.exec(stderr)?.[0] ?? stderr.trim().split('\n').at(-1);

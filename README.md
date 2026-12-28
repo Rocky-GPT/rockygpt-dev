@@ -46,8 +46,8 @@ order and remember it. Several chats can run at the same time. "Each question al
 question sets of the `rockygpt-evals` folder next to this one can be loaded, and show what a good reply
 says beside each answer. Frozen sets stay locked.
 
-Every run is saved by itself in `test-runs/runs/<time>-<name>.json`, which Git ignores, together with your
-marks, notes and which Brain answered. "Open a saved run" brings it back.
+Every run is saved by itself in `test-runs/runs`, which Git ignores, together with your marks, notes and which
+Brain answered. Its name is the time and what it is: `2026-12-27 17.36.34 - 100 questions.json`. "Open a saved run" brings it back.
 
 `test-runs` is a clone of the private repository `rockygpt-test-runs`. Set it up once on each computer, before
 the first bulk run there:
@@ -69,7 +69,7 @@ marks it wrong.
 ## Save to GitHub
 
 A bulk run is saved while it runs, and goes to `rockygpt-test-runs` when it ends. **Save to GitHub** does the
-same at any time, and also saves the questions you asked by hand, as `<time>-asked-by-hand`. The page says
+same at any time, and also saves the questions you asked by hand, as `<time> - Asked by hand`. The page says
 whether the push worked. There is one format, JSON, for someone (often an AI) who has only the file.
 
 The file starts with a `guide` that explains its fields. Then come the runs and whether the Brain matched the

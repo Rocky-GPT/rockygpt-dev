@@ -1,5 +1,5 @@
 /**
- * npm run check:page -- <run name>
+ * npm run check:page -- "<run name>"
  *
  * Opens a saved bulk run on this page in a Chrome window without a screen, clicks through every answer and step,
  * and compares what stands there with the raw replies in the same file: the text, memory, records found and used,
@@ -13,14 +13,14 @@ import path from 'node:path';
 import { unpackReply } from '../lib/run-sources.ts';
 
 const run = process.argv[2];
-if (!run) throw new Error('Name a saved run, such as 2026-12-23T18-18-52-pasted-questions.');
+if (!run) throw new Error('Name a saved run, such as "2026-12-23 13.18.52 - 20 questions".');
 const ui = process.env.UI || 'http://localhost:3100';
 const bin = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const profile = process.env.PROFILE || path.join(tmpdir(), 'rockygpt-check-page');
 const KEY = 'rockygpt-dev.ask-session.v1';
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const saved = await (await fetch(`${ui}/api/local/runs?run=${run}`)).json();
+const saved = await (await fetch(`${ui}/api/local/runs?run=${encodeURIComponent(run)}`)).json();
 if (!Array.isArray(saved.turns)) throw new Error('no such run');
 
 const chrome = spawn(bin, [

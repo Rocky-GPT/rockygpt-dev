@@ -1,5 +1,6 @@
 /**
- * Saved bulk runs, on the dev server: one JSON file for each run in `.data/runs`, which Git ignores.
+ * Saved bulk runs, on the dev server: one JSON file for each run in `test-runs/runs`. `test-runs` is a
+ * clone of the private repository `rockygpt-test-runs` (lib/runs-sync.ts), and this repository ignores it.
  * A run in a browser tab is gone when the tab closes, and nobody else can read it there.
  */
 
@@ -8,7 +9,7 @@ import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promi
 import path from 'node:path';
 import { isRunName } from './bulk-run';
 
-const FOLDER = path.join(process.cwd(), '.data', 'runs');
+const FOLDER = path.join(process.cwd(), 'test-runs', 'runs');
 
 export interface SavedRun {
   name: string;

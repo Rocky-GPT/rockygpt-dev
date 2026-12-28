@@ -10,10 +10,10 @@ test('a push that sent everything is the only good one', () => {
 });
 
 test('a run that was held back is named, and another one that was sent is not blamed for it', () => {
-  const result = readSync(1, `NOT PUSHED b.json: bearer token x1\n${checked}1 held back.\nSent 1, received 0.\n`, '');
-  assert.deepEqual(result, { state: 'pushed', held: ['b'] });
+  const result = readSync(1, `NOT PUSHED b - 2 questions.json: bearer token x1\n${checked}1 held back.\nSent 1, received 0.\n`, '');
+  assert.deepEqual(result, { state: 'pushed', held: ['b - 2 questions'] });
   assert.equal(syncText(result, ['a']).good, true);
-  assert.match(syncText(result, ['a', 'b']).text, /key or password: b\./);
+  assert.match(syncText(result, ['a', 'b - 2 questions']).text, /key or password: b - 2 questions\./);
 });
 
 test('a failed push says why', () => {

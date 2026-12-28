@@ -72,12 +72,30 @@ export function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** A run's id and file name, such as `2026-12-22T14-05-09-fresh-practice`. */
-export function runName(startedAt: Date, set: string): string {
-  const label = set.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-+|-+$/g, '');
-  return `${startedAt.toISOString().slice(0, 19).replaceAll(':', '-')}-${label || 'questions'}`;
+const NAME = /^\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d - (?=[A-Za-z0-9])[A-Za-z0-9 -]{1,80}$/;
+/** Runs from before December 28, 2026, such as `2026-12-22T14-05-09-fresh-practice`, in UTC. */
+const OLD_NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-[a-z0-9-]{1,60}$/;
+
+/**
+ * A run's id and file name, such as `2026-12-22 14.05.09 - Fresh practice - 45 questions`. The local time comes
+ * first, in 24 hours, so that files sorted by name are sorted by time. The seconds keep two runs apart.
+ */
+export function runName(startedAt: Date, set: string, questions?: number): string {
+  const two = (value: number) => String(value).padStart(2, '0');
+  const day = [startedAt.getFullYear(), two(startedAt.getMonth() + 1), two(startedAt.getDate())].join('-');
+  const time = [startedAt.getHours(), startedAt.getMinutes(), startedAt.getSeconds()].map(two).join('.');
+  const label = set.replace(/[^A-Za-z0-9]+/g, ' ').trim().slice(0, 50).trim();
+  const count = questions === undefined ? '' : `${questions} question${questions === 1 ? '' : 's'}`;
+  return [`${day} ${time}`, label, count].filter(Boolean).join(' - ');
 }
 
 export function isRunName(value: unknown): value is string {
-  return typeof value === 'string' && /^20\d\d-\d\d-\d\dT[\d-]{8}-[a-z0-9-]{1,60}$/.test(value);
+  return typeof value === 'string' && (NAME.test(value) || OLD_NAME.test(value));
+}
+
+/** When a run started and what it is called, from its name. */
+export function readRunName(name: string): { startedAt: Date; label: string } {
+  const old = OLD_NAME.test(name);
+  const startedAt = new Date(`${name.slice(0, 10)}T${name.slice(11, 19).replace(/[.-]/g, ':')}${old ? 'Z' : ''}`);
+  return { startedAt, label: name.slice(old ? 20 : 22) };
 }

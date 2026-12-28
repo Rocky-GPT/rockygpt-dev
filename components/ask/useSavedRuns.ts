@@ -14,7 +14,7 @@ const LONGEST_WAIT_MS = 30_000;
 
 async function put(runId: string, turns: Turn[]): Promise<RunSave> {
   try {
-    const response = await fetch(`/api/local/runs?run=${runId}`, {
+    const response = await fetch(`/api/local/runs?run=${encodeURIComponent(runId)}`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: exportConversation(inReadingOrder(turns.map((turn) => (turn.runId ? turn : { ...turn, runId })))),
@@ -39,9 +39,9 @@ function runsIn(turns: Turn[]): Map<string, Turn[]> {
 function handRun(turns: Turn[], runs: Map<string, Turn[]>): [string, Turn[]] | null {
   const asked = turns.filter((turn) => !turn.runId);
   if (asked.length === 0) return null;
-  const name = runName(new Date(asked[0].startedAt), 'asked by hand');
+  const name = runName(new Date(asked[0].startedAt), 'Asked by hand');
   // The same questions, opened from their file, are already in the list. Do not write over them.
-  return [runs.has(name) ? `${name}-again` : name, asked];
+  return [runs.has(name) ? `${name} again` : name, asked];
 }
 
 /** Keeps a file of every bulk run in this tab, and writes it again when an answer or a mark changes. */
@@ -59,7 +59,7 @@ export function useSavedRuns(turns: Turn[]) {
   }, []);
 
   const openSavedRun = useCallback(async (runId: string): Promise<Turn[] | null> => {
-    const body: unknown = await fetch(`/api/local/runs?run=${runId}`)
+    const body: unknown = await fetch(`/api/local/runs?run=${encodeURIComponent(runId)}`)
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null);
     const opened = turnsFromExport(body, () => crypto.randomUUID())?.map((turn) => ({ ...turn, runId }));
